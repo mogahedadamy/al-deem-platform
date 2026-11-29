@@ -114,7 +114,7 @@ export default async function HomePage() {
           <div className="relative">
             <div className="absolute -inset-5 -z-10 rounded-[2.5rem] bg-primary-light/45 blur-2xl" />
             <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] shadow-elegant">
-              <Image src="/brand/training-activity.png" alt="جانب من أنشطة مركز العميد التدريبية" fill sizes="(max-width: 1024px) 100vw, 50vw" className="scale-[1.25] object-cover object-bottom" />
+              <Image src="/brand/training-activity.png" alt="جانب من أنشطة مركز العميد التدريبية" fill sizes="(max-width: 1024px) 100vw, 50vw" className="origin-bottom scale-[1.3] object-cover object-bottom" />
               <div className="absolute inset-0 bg-gradient-to-t from-secondary/60 via-transparent to-transparent" />
               <div className="absolute bottom-5 right-5 left-5 rounded-2xl border border-white/20 bg-secondary/70 p-4 text-white backdrop-blur-md">
                 <p className="text-sm font-black">تدريب يصنع فرقاً في الأداء</p>
