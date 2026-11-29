@@ -3,6 +3,12 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 target="$root/.login-build"
 if [[ ! -d "$target/.git" ]]; then
+  if [[ -e "$target" ]]; then
+    # Render may restore build output without the checkout's Git metadata.
+    # Move that generated output aside before making a fresh pinned checkout.
+    previous_build=$(mktemp -d "${TMPDIR:-/tmp}/alameed-login-previous.XXXXXX")
+    mv "$target" "$previous_build/login-build"
+  fi
   git clone --depth=1 --branch v4.20.6 --filter=blob:none --sparse https://github.com/zitadel/zitadel.git "$target"
 fi
 cd "$target"
