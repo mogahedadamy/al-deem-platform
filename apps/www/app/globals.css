@@ -107,6 +107,17 @@ input[type="email"], input[type="url"], input[type="tel"] { direction: ltr; text
 .mobile-menu-panel { position: absolute; inset-inline: 1rem; top: calc(100% + .3rem); max-height: calc(100dvh - var(--site-header-height) - 1rem); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 1.25rem; background: hsl(0 0% 100% / .98); padding: 1rem; box-shadow: var(--shadow-lg); }
 .mobile-nav-link { display: flex; min-height: 2.8rem; align-items: center; border-radius: .75rem; padding-inline: .9rem; color: var(--secondary); font-weight: 700; }
 .mobile-nav-link:hover { background: var(--surface-soft); }
+.header-account { position: relative; }
+.header-account summary { display: flex; align-items: center; gap: .55rem; min-height: 44px; cursor: pointer; list-style: none; }
+.header-account summary::-webkit-details-marker { display: none; }
+.account-avatar { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 50%; background: var(--secondary); color: white; font-weight: 800; }
+.account-name { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.account-name small { display: block; color: var(--muted-foreground); font-size: .75rem; }
+.account-menu { position: absolute; z-index: 60; inset-inline-end: 0; top: calc(100% + .5rem); min-width: 12rem; border: 1px solid var(--border); border-radius: .8rem; background: white; padding: .5rem; box-shadow: var(--shadow-md); }
+.account-menu :is(a, button) { display: block; width: 100%; padding: .75rem; text-align: start; color: var(--secondary); }
+.compact-account { position: absolute; inset-inline-end: 4.5rem; top: .5rem; }
+.compact-account .account-name { display: none; }
+@media (min-width: 64rem) { .compact-account { display: none; } }
 
 .button { display: inline-flex; min-height: 3rem; align-items: center; justify-content: center; gap: .55rem; border: 1px solid transparent; border-radius: .9rem; padding: .75rem 1.25rem; font-size: .9rem; font-weight: 800; line-height: 1.2; transition: transform .2s, box-shadow .2s, background .2s, border-color .2s; }
 .button:hover { transform: translateY(-2px); }

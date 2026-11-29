@@ -5,8 +5,44 @@ import { MobileNavigation } from "@/components/mobile-navigation";
 import { Container } from "@/components/ui";
 import { LEARN_URL } from "@/lib/portal-url";
 import { NAV_ITEMS, SITE } from "@/lib/site-content";
+import { auth, signOut } from "@/auth";
+import { getToken } from "next-auth/jwt";
+import { headers } from "next/headers";
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const session = await auth();
+  let role: string | undefined;
+  if (session?.user && process.env.NEXT_PUBLIC_API_URL) {
+    try {
+      const secureCookie = process.env.AUTH_URL?.startsWith("https://") ?? false;
+      const token = await getToken({ req: { headers: await headers() }, secret: process.env.AUTH_SECRET, secureCookie });
+      if (typeof token?.accessToken === "string") {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/me`, {
+          headers: { Authorization: `Bearer ${token.accessToken}` },
+          cache: "no-store",
+          signal: AbortSignal.timeout(3000),
+        });
+        if (response.ok) {
+          const data = await response.json() as { roles?: string[] };
+          const labels: Record<string, string> = { system_admin: "مدير", finance_officer: "موظف مالي", content_reviewer: "مراجع", instructor: "مدرب", student: "طالب" };
+          role = ["system_admin", "finance_officer", "content_reviewer", "instructor", "student"].find((key) => data.roles?.includes(key));
+          role = role ? labels[role] : undefined;
+        }
+      }
+    } catch {
+      // The account remains usable while the profile service is unavailable.
+    }
+  }
+  const name = session?.user?.name || session?.user?.email || "حسابي";
+  const account = session?.user ? (
+    <details className="header-account">
+      <summary aria-label={`حساب ${name}`}><span className="account-avatar" aria-hidden="true">{Array.from(name.trim())[0] || "ح"}</span><span className="account-name">{name}<small>{role || "حسابي"}</small></span></summary>
+      <div className="account-menu">
+        <a href={LEARN_URL}>منصة التعلم</a>
+        <form action={async () => { "use server"; await signOut({ redirectTo: "/" }); }}><button type="submit">تسجيل الخروج</button></form>
+      </div>
+    </details>
+  ) : <Link href="/login" className="button button-ghost">تسجيل الدخول</Link>;
   return (
     <header className="site-header">
       <Container className="header-inner">
@@ -31,14 +67,14 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <MobileNavigation />
+        <MobileNavigation signedIn={!!session?.user} />
 
         <div className="header-actions">
           <Link href="/verify" className="nav-link verify-link">
             <BadgeCheck className="h-4 w-4" aria-hidden="true" />
             تحقق من شهادة
           </Link>
-          <Link href="/login" className="button button-ghost">تسجيل الدخول</Link>
+          {account}
           <a href={LEARN_URL} className="button button-secondary">
             منصة التعلم
             <ArrowUpLeft className="h-4 w-4" aria-hidden="true" />
@@ -46,6 +82,7 @@ export function SiteHeader() {
         </div>
 
       </Container>
+      {session?.user && <div className="compact-account">{account}</div>}
     </header>
   );
 }

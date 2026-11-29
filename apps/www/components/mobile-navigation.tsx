@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { LEARN_URL } from "@/lib/portal-url";
 import { NAV_ITEMS } from "@/lib/site-content";
 
-export function MobileNavigation() {
+export function MobileNavigation({ signedIn = false }: { signedIn?: boolean }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -56,7 +56,7 @@ export function MobileNavigation() {
             </ul>
           </nav>
           <div className="mobile-menu-actions" onClick={() => setOpen(false)}>
-            <Link href="/login" className="mobile-nav-link compact-nav-item">تسجيل الدخول</Link>
+            {!signedIn && <Link href="/login" className="mobile-nav-link compact-nav-item">تسجيل الدخول</Link>}
             <a href={LEARN_URL} className="mobile-nav-link compact-nav-item">الدخول إلى منصة التعلم</a>
             <Link href="/verify" className="mobile-nav-link">التحقق من شهادة</Link>
           </div>
