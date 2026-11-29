@@ -84,7 +84,7 @@ export default async function DashboardPage() {
         if (res.ok) {
           const data = (await res.json()) as { items: ApiCourse[] };
           myCourses = data.items;
-        }
+        } else apiError ??= "تعذر تحميل دوراتك حالياً. حاول التحديث بعد قليل.";
       }
       // دورات الطالب المسجّل فيها + شهاداته
       const enRes = await fetch(`${apiBase}/me/enrollments`, {
@@ -124,7 +124,7 @@ export default async function DashboardPage() {
           <p className="app-kicker">لوحة التحكم</p>
           <h1 className="app-title">مرحبًا، {user.name ?? user.email}</h1>
           <p className="app-description">
-            {isInstructor
+            {apiError ? "تعذر تحميل مساحة حسابك حالياً." : isInstructor
               ? "مساحة المدرب: دوراتك، دروسك، وحالة المراجعة."
               : "مساحة الطالب: دوراتي، تقدمي، وشهاداتي."}
           </p>
@@ -133,12 +133,13 @@ export default async function DashboardPage() {
 
       <div className="app-page flex-1">
         {apiError && (
-          <p className="app-alert mb-6 border-amber-200 bg-amber-50 text-amber-800" role="alert">
-            {apiError}
-          </p>
+          <div className="app-alert mb-6 border-amber-200 bg-amber-50 text-amber-800" role="alert">
+            <p>{apiError}</p>
+            <a href="/dashboard" className="app-button app-button-outline mt-4 min-h-11">إعادة المحاولة</a>
+          </div>
         )}
 
-        {isInstructor ? (
+        {!apiError && (isInstructor ? (
           <section aria-labelledby="my-courses">
             <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 id="my-courses" className="text-xl font-black text-secondary">
@@ -310,7 +311,7 @@ export default async function DashboardPage() {
               )}
             </div>
           </section>
-        )}
+        ))}
       </div>
     </div>
   );

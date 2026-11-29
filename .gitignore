@@ -26,3 +26,5 @@ logs/
 # OS
 .DS_Store
 .turbo/
+
+/.login-build/

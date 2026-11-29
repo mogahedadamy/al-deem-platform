@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 const LEARN = process.env.E2E_LEARN_BASE_URL ?? "https://learn.alameedtraining.com";
 const ZITADEL_ISSUER = process.env.E2E_ZITADEL_ISSUER ?? "https://auth.alameedtraining.com";
+const loginOrigin = new URL(process.env.E2E_LOGIN_BASE_URL ?? ZITADEL_ISSUER).origin;
 const studentUser = process.env.E2E_STUDENT_USER;
 const studentPassword = process.env.E2E_STUDENT_PASSWORD;
 
@@ -61,14 +62,15 @@ test.describe("authenticated Zitadel release journey", () => {
     );
 
     await page.getByRole("button", { name: /متابعة إلى تسجيل الدخول|تسجيل الدخول/ }).click();
-    await page.waitForURL((url) => url.origin === new URL(ZITADEL_ISSUER).origin);
+    await page.waitForURL((url) => url.origin === loginOrigin);
     await signInThroughZitadel(page);
 
     await page.waitForURL((url) =>
       url.origin === new URL(LEARN).origin && url.pathname === "/dashboard",
     );
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByText("تجربة student", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /مرحبًا/ })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 
     const sessionResponse = await page.request.get(`${LEARN}/api/auth/session`);
     expect(sessionResponse.ok()).toBe(true);

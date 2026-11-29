@@ -131,6 +131,12 @@ func (s *Store) CreateIdentity(ctx context.Context, issuer, subject string, p do
 		VALUES (gen_random_uuid(), $1, $2, COALESCE(NULLIF($3, ''), 'ar'), 'active')
 		RETURNING id`, p.FullName, p.Email, p.Locale).Scan(&profileID)
 	if err != nil {
+		// Concurrent first requests can collide on the unique email before
+		// reaching the identity insert. Only the same issuer/subject may retry.
+		_ = tx.Rollback()
+		if existingID, lookupErr := s.ResolveIdentity(ctx, issuer, subject); lookupErr == nil {
+			return existingID, nil
+		}
 		return "", fmt.Errorf("create profile for identity: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `

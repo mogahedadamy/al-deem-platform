@@ -1,7 +1,10 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -45,6 +48,31 @@ func TestValidateClient(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := validateClient(tt.setting, tt.azp, tt.client) == nil; got != tt.allow {
 				t.Fatalf("accepted = %v, want %v", got, tt.allow)
+			}
+		})
+	}
+}
+
+func TestUserInfoBindsVerifiedEmailToTokenSubject(t *testing.T) {
+	for _, tc := range []struct {
+		name, subject  string
+		verified, want bool
+	}{
+		{"verified subject", "42", true, true}, {"other subject", "43", true, false}, {"unverified email", "42", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("Authorization") != "Bearer test-token" {
+					t.Error("missing token")
+				}
+				json.NewEncoder(w).Encode(map[string]any{"sub": tc.subject, "email": "student@example.test", "email_verified": tc.verified})
+			}))
+			defer server.Close()
+			a := oidcAuth{issuer: server.URL, userinfoURI: server.URL + "/userinfo"}
+			claims := tokenClaims{Sub: "42"}
+			err := a.loadUserInfo(context.Background(), "test-token", &claims)
+			if (err == nil) != tc.want || (claims.Email != "") != tc.want {
+				t.Errorf("unexpected result: %v", err)
 			}
 		})
 	}

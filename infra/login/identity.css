@@ -1,0 +1,18 @@
+:root {
+  --secondary: hsl(201 46% 19%);
+  --surface: white;
+  --surface-soft: hsl(34 35% 95%);
+  --border: hsl(28 24% 87%);
+  --muted: #536477;
+  --shadow-md: 0 1rem 3rem rgb(30 45 54 / .08);
+  --theme-light-primary-500: #193746;
+  --theme-light-primary-400: #284e60;
+  --theme-light-primary-contrast-500: white;
+}
+body { margin: 0; color: #193746; font-family: Cairo, sans-serif; }
+.identity-page { min-height: 100svh; }
+.identity-fields { display: grid; gap: 1.3rem; overflow-wrap: anywhere; }
+.identity-panel h1 { margin-top: 0; text-align: start; }
+.identity-panel :is(input[type=email], input[type=password]) { direction: ltr; text-align: start; }
+.identity-panel button { min-height: 44px; }
+.identity-panel :is(a, input, button):focus-visible { outline: 3px solid #ad5609; outline-offset: 2px; }

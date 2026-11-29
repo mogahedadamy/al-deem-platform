@@ -39,9 +39,10 @@ type Props = {
   mode: Mode;
   callbackUrl?: string;
   helpUrl?: string;
+  authError?: string;
 };
 
-export function AccountEntry({ portal, mode, callbackUrl, helpUrl }: Props) {
+export function AccountEntry({ portal, mode, callbackUrl, helpUrl, authError }: Props) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const next = localDestination(callbackUrl);
@@ -82,6 +83,9 @@ export function AccountEntry({ portal, mode, callbackUrl, helpUrl }: Props) {
             : staff ? "تابع إلى بوابة الحساب باستخدام بريد العمل المرتبط بدعوة الإدارة."
             : registering ? "أنشئ حساب طالب ببريدك الإلكتروني عبر بوابة الحساب، ثم عُد لإكمال خطوتك."
             : "تابع إلى بوابة الحساب للدخول ببريدك الإلكتروني. يمكنك أيضاً استعادة كلمة المرور من هناك."}</p>
+          {authError && <p role="alert">{authError === "AccessDenied"
+            ? "تعذّر إكمال الدخول. تأكد من توثيق بريدك الإلكتروني ومن صلاحية حسابك لهذه البوابة."
+            : "تعذّر إكمال تسجيل الدخول. حاول مجدداً، وإذا استمرت المشكلة تواصل مع المركز."}</p>}
           {invitation ? (
             <a className="identity-action" href="mailto:support@alameedtraining.com?subject=طلب%20حساب%20موظف">إرسال طلب إلى الدعم</a>
           ) : (

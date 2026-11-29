@@ -18,7 +18,7 @@ refresh tokens، وسجل مسارات العودة التالية:
 - `http://localhost:3003/api/auth/callback/zitadel`
 
 ضع معرف وسر كل تطبيق في `AUTH_ZITADEL_ID` و`AUTH_ZITADEL_SECRET` لبيئته.
-يجب أن تتضمن access tokens جمهور `core-api`. اضبط `OIDC_ALLOWED_CLIENTS` على
+يجب أن يتطابق جمهور access token مع `OIDC_REQUIRED_AUDIENCE` في core-api. اضبط `OIDC_ALLOWED_CLIENTS` على
 معرّفات العملاء الفعلية التي أصدرها Zitadel للتطبيقات الثلاثة، وليس على
 أسمائها الوصفية. يولّد سكربت النشر هذه القائمة من
 `ZITADEL_WWW_CLIENT_ID` و`ZITADEL_LEARN_CLIENT_ID` و`ZITADEL_ERP_CLIENT_ID`.
@@ -58,3 +58,35 @@ refresh token؛ ويمكن سحبها مركزيًا من Zitadel. يجب أن �
 
 تظل PostgreSQL مصدر الحقيقة الوحيد للأدوار. لا تستورد المنصة دورًا مرتفعًا من
 رمز OIDC.
+
+## واجهة الحساب على Render
+
+تحتوي خدمة الدخول على قوالب العميد المشتركة وخط Cairo ونماذج ZITADEL الرسمية.
+تستعمل إصدارًا مثبتًا من Login V2 وتدير خطوات كلمة المرور والتحقق والاستعادة
+وMFA. يظل مُصدر الرموز هو عنوان مؤسسة ZITADEL. يمكن توصيل كل عميل بالخدمة
+بعد اختبارها بشكل مستقل.
+
+1. شغّل Web Service من المستودع نفسه، بجذر المستودع، على Node 24.
+   أمر البناء `bash infra/login/build.sh` وأمر التشغيل
+   `HOSTNAME=0.0.0.0 node .login-build/apps/login/.next/standalone/apps/login/server.js`.
+   عيّن Health Check Path إلى `/ui/v2/login/ready`.
+2. عيّن `LOGIN_PUBLIC_ORIGIN` إلى أصل HTTPS الخاص بالخدمة بدون شرطة أخيرة
+   (يمكن استخدام نطاق Render المجاني). عيّن `ZITADEL_API_URL` إلى أصل HTTPS
+   لمؤسسة ZITADEL، و`EMAIL_VERIFICATION=true`، و`NEXT_PUBLIC_BASE_PATH=/ui/v2/login`.
+   أنشئ حساب خدمة بدور المثيل `IAM_LOGIN_CLIENT`، وضع PAT الخاص به في سر Render
+   باسم `ZITADEL_SERVICE_USER_TOKEN`. ولّد سر جلسة مستقلًا من 32 بايت عشوائية وضعه في `ZITADEL_SESSION_COOKIE_SECRET`. احتفظ بمفتاح كل عميل OIDC في خدمة بوابته.
+3. بعد نجاح فحص الصحة افتح تطبيق www في ZITADEL وفعل **Use new Login UI**.
+   أدخل في **Custom base URL for the new Login UI** أصل خدمة الدخول متبوعًا
+   بـ `/ui/v2/login/`. احتفظ بمسار عودة Auth.js على نطاق البوابة.
+   إذا فتح المتصفح واجهة ZITADEL رغم حفظ عنوان التطبيق، افحص **Login V2** في إعدادات
+   المثيل. عندما يكون **Required** مفعّلًا يتقدم عنوان المثيل على عنوان التطبيق.
+   للطرح التدريجي استخدم اختيار الواجهة لكل تطبيق بعد مراجعة أثر تغيير إعداد المثيل
+   على العملاء الآخرين والدخول الإداري. اختبر من نافذة جديدة تبدأ من صفحة العميد.
+   اختبر تسجيل طالب ببريد جديد، التحقق، الدخول والخروج واستعادة كلمة المرور.
+   احتفظ بعنوان الواجهة السابق للرجوع إليه. كرر الاختبار لعملاء learn وerp
+   بعد نشر البوابتين، وتحقق من طلب MFA وحظر الطالب من وظائف الموظفين.
+4. لمعالجة رفض الجمهور في core-api استخدم معرّف مشروع API الرقمي في
+   `ZITADEL_API_PROJECT_ID` في كل بوابة وفي `OIDC_REQUIRED_AUDIENCE` في API،
+   وعيّن `OIDC_ALLOWED_CLIENTS` إلى معرفات العملاء الفعلية. اضبط نوع access
+   token على JWT ثم سجّل الدخول بجلسة جديدة. قارن سبب الرفض في سجلات API
+   قبل تغيير أي إعداد آخر. إصدار refresh tokens يتطلب تفعيل Refresh Token.

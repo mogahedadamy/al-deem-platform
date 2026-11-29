@@ -1,3 +1,4 @@
+import { authorizationParams, refreshRequest } from "../../packages/config/zitadel";
 import NextAuth from "next-auth";
 import Zitadel from "next-auth/providers/zitadel";
 import type { JWT } from "next-auth/jwt";
@@ -9,9 +10,10 @@ const clientSecret = process.env.AUTH_ZITADEL_SECRET ?? "";
 async function refreshAccessToken(token: JWT): Promise<JWT | null> {
   if (typeof token.refreshToken !== "string") return null;
   try {
-    const body = new URLSearchParams({ client_id: clientId, grant_type: "refresh_token", refresh_token: token.refreshToken });
-    if (clientSecret) body.set("client_secret", clientSecret);
-    const response = await fetch(`${issuer}/oauth/v2/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store" });
+    const response = await fetch(
+      `${issuer}/oauth/v2/token`,
+      refreshRequest(clientId, clientSecret, token.refreshToken),
+    );
     if (!response.ok) throw new Error(`refresh failed: ${response.status}`);
     const refreshed = await response.json() as { access_token: string; expires_in: number; refresh_token?: string };
     if (typeof refreshed.access_token !== "string" || !refreshed.access_token ||
@@ -26,7 +28,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
   jwt: { maxAge: 30 * 24 * 60 * 60 },
-  providers: [Zitadel({ clientId, clientSecret, issuer, checks: ["pkce", "state", "nonce"], authorization: { params: { scope: "openid email profile offline_access" } } })],
+  providers: [Zitadel({ clientId, clientSecret, issuer, checks: ["pkce", "state", "nonce"], authorization: { params: authorizationParams() } })],
   callbacks: {
     signIn({ profile }) { return profile?.email_verified === true; },
     async jwt({ token, account }) {

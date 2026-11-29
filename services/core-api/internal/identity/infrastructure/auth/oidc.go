@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"math/big"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -32,10 +33,11 @@ type oidcAuth struct {
 	identities ports.IdentityRepository
 	roles      ports.RoleRepository
 
-	mu         sync.RWMutex
-	cachedJWKS *jwksResponse
-	fetchedAt  time.Time
-	jwksURI    string
+	mu          sync.RWMutex
+	cachedJWKS  *jwksResponse
+	fetchedAt   time.Time
+	jwksURI     string
+	userinfoURI string
 }
 
 // New builds a vendor-neutral OIDC actor resolver.
@@ -94,6 +96,11 @@ func (a *oidcAuth) Resolve(ctx context.Context, bearerToken string) (*domain.Act
 			profileID = existing.ID
 			err = a.identities.LinkIdentity(ctx, claims.Iss, claims.Sub, profileID)
 		} else {
+			if claims.Email == "" {
+				if err := a.loadUserInfo(ctx, token, claims); err != nil {
+					return nil, fmt.Errorf("load OIDC profile: %w", err)
+				}
+			}
 			profileID, err = a.identities.CreateIdentity(ctx, claims.Iss, claims.Sub, domain.Profile{
 				FullName: orDefault(claims.Name, claims.PreferredUsername),
 				Email:    claims.Email,
@@ -106,15 +113,29 @@ func (a *oidcAuth) Resolve(ctx context.Context, bearerToken string) (*domain.Act
 		return nil, fmt.Errorf("resolve external identity: %w", err)
 	}
 
-	p := domain.Profile{
-		ID:       profileID,
-		FullName: orDefault(claims.Name, claims.PreferredUsername),
-		Email:    claims.Email,
-		Locale:   "ar",
-		Status:   domain.ProfileActive,
+	full, err := a.profiles.GetByID(ctx, profileID)
+	if err != nil {
+		return nil, fmt.Errorf("load profile: %w", err)
 	}
-	if err := a.profiles.UpsertFromSSO(ctx, p); err != nil {
-		return nil, fmt.Errorf("sync profile: %w", err)
+	if full.Status != domain.ProfileActive {
+		return nil, platform.ErrForbidden
+	}
+	if claims.Email == "" && full.Email == "" {
+		if err := a.loadUserInfo(ctx, token, claims); err != nil {
+			return nil, fmt.Errorf("repair incomplete OIDC profile: %w", err)
+		}
+	}
+	if claims.Email != "" {
+		name := orDefault(claims.Name, claims.PreferredUsername)
+		if name == "" {
+			name = full.FullName
+		}
+		if claims.Email != full.Email || name != full.FullName {
+			full.Email, full.FullName = claims.Email, name
+			if err := a.profiles.UpsertFromSSO(ctx, *full); err != nil {
+				return nil, fmt.Errorf("sync profile: %w", err)
+			}
+		}
 	}
 
 	// roles من DB (مصدر الحقيقة)؛ أول دخول → student
@@ -123,18 +144,13 @@ func (a *oidcAuth) Resolve(ctx context.Context, bearerToken string) (*domain.Act
 		return nil, fmt.Errorf("load roles: %w", err)
 	}
 	if len(dbRoles) == 0 {
-		if err := a.roles.Assign(ctx, profileID, domain.RoleStudent, profileID); err == nil {
-			dbRoles = append(dbRoles, domain.RoleStudent)
+		if err := a.roles.Assign(ctx, profileID, domain.RoleStudent, profileID); err != nil {
+			return nil, fmt.Errorf("assign student role: %w", err)
 		}
+		dbRoles = append(dbRoles, domain.RoleStudent)
 	}
 
-	if full, err := a.profiles.GetByID(ctx, profileID); err == nil {
-		p = *full
-	}
-	if p.Status != domain.ProfileActive {
-		return nil, platform.ErrForbidden
-	}
-	return &domain.Actor{Profile: p, Roles: dbRoles}, nil
+	return &domain.Actor{Profile: *full, Roles: dbRoles}, nil
 }
 
 // verifyToken — تفكيك JWT والتحقق من التوقيع بمفتاح JWKS + iss/exp.
@@ -269,8 +285,9 @@ func (a *oidcAuth) discoveryJWKS(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("oidc discovery http %d", resp.StatusCode)
 	}
 	var metadata struct {
-		Issuer  string `json:"issuer"`
-		JWKSURI string `json:"jwks_uri"`
+		Issuer      string `json:"issuer"`
+		JWKSURI     string `json:"jwks_uri"`
+		UserinfoURI string `json:"userinfo_endpoint"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&metadata); err != nil {
 		return "", err
@@ -278,8 +295,51 @@ func (a *oidcAuth) discoveryJWKS(ctx context.Context) (string, error) {
 	if strings.TrimRight(metadata.Issuer, "/") != a.issuer || metadata.JWKSURI == "" {
 		return "", fmt.Errorf("invalid oidc discovery metadata")
 	}
+	a.userinfoURI = metadata.UserinfoURI
 	a.jwksURI = metadata.JWKSURI
 	return a.jwksURI, nil
+}
+
+// ZITADEL JWT access tokens commonly omit profile claims. Fetch UserInfo only
+// when provisioning a profile and bind it to the already verified JWT subject.
+func (a *oidcAuth) loadUserInfo(ctx context.Context, token string, claims *tokenClaims) error {
+	a.mu.RLock()
+	endpoint := a.userinfoURI
+	a.mu.RUnlock()
+	issuer, err := url.Parse(a.issuer)
+	if err != nil {
+		return err
+	}
+	target, err := url.Parse(endpoint)
+	if err != nil || target.Host == "" || target.User != nil || target.Host != issuer.Host || target.Scheme != issuer.Scheme {
+		return errors.New("invalid userinfo endpoint")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	client := &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("userinfo http %d", resp.StatusCode)
+	}
+	var info struct {
+		tokenClaims
+		Verified bool `json:"email_verified"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&info); err != nil {
+		return err
+	}
+	if info.Sub != claims.Sub || !info.Verified || info.Email == "" {
+		return errors.New("invalid userinfo identity or unverified email")
+	}
+	claims.Email, claims.Name, claims.PreferredUsername = info.Email, info.Name, info.PreferredUsername
+	return nil
 }
 
 func findKey(j *jwksResponse, kid string) *jwksKey {
