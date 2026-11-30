@@ -20,3 +20,12 @@ messages.register.description = "أنشئ حسابك في مركز العميد 
 messages.register.errors.couldNotCreateUser = "تعذّر إنشاء الحساب. إذا سبق لك استخدام هذا البريد، جرّب تسجيل الدخول أو استعادة كلمة المرور.";
 fs.writeFileSync(file, JSON.stringify(messages, null, 2));
 JS
+node --input-type=module - "$login/src/lib/actions/password.ts" <<'JS'
+import fs from "node:fs";
+const file = process.argv[2];
+const source = fs.readFileSync(file, "utf8");
+const marker = '        recordAuthFailure("password", "session_creation_failed", command.organization);';
+if (source.split(marker).length !== 2) throw new Error("Unexpected upstream password action");
+const diagnostic = '        logger.error("Password session creation failed", { code: typeof error?.code === "number" ? error.code : undefined, type: error instanceof Error ? error.name : "unknown" });\n';
+if (!source.includes(diagnostic)) fs.writeFileSync(file, source.replace(marker, diagnostic + marker));
+JS
