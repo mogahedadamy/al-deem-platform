@@ -75,7 +75,7 @@
   cursor: pointer;
 }
 .identity-action:disabled { opacity: .75; cursor: wait; }
-.identity-help { margin-block-start: .5rem; text-decoration: underline; text-underline-offset: .2em; }
+.identity-help { display: flex; width: fit-content; margin-block-start: .5rem; text-decoration: underline; text-underline-offset: .2em; }
 .identity-panel :is(a, button):focus-visible { outline: 3px solid var(--primary-dark); outline-offset: 2px; }
 @media (min-width: 820px) {
   .identity-shell { grid-template-columns: minmax(14rem, 2fr) minmax(0, 3fr); }
