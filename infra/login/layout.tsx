@@ -31,7 +31,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 </div>
                 <div className="identity-panel">
                   {children}
-                  <LanguageSwitcher languages={languages} />
+                  <div className="identity-language">
+                    <LanguageSwitcher languages={languages} />
+                  </div>
                 </div>
               </section>
             </main>
