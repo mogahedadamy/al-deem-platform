@@ -3,74 +3,118 @@
   --surface: white;
   --surface-soft: hsl(34 35% 95%);
   --border: hsl(28 24% 87%);
-  --muted: #536477;
+  --muted: #4d6071;
+  --muted-foreground: #4d6071;
+  --primary-dark: hsl(22 68% 34%);
+  --shadow-sm: 0 8px 24px -14px hsl(210 30% 13% / 0.22);
   --shadow-md: 0 1rem 3rem rgb(30 45 54 / .08);
   --theme-light-primary-500: #193746;
   --theme-light-primary-400: #284e60;
   --theme-light-primary-contrast-500: white;
 }
 body { margin: 0; color: #193746; font-family: Cairo, sans-serif; }
-.identity-page {
-  min-height: 100svh;
-  background: #f5f1eb;
-}
-.identity-shell {
-  width: min(100%, 64rem);
-  border-color: #e7dfd3;
-  border-radius: 1.4rem;
-  box-shadow: 0 1.5rem 4rem rgb(30 45 54 / .11);
-}
-.identity-brand {
-  gap: 1.25rem;
-  background: #193746;
-}
-.identity-brand img {
-  width: 4.5rem;
-  padding: .45rem;
-}
-.identity-brand strong { font-size: clamp(1.1rem, 2vw, 1.45rem); }
-.identity-brand span { color: #e6d6b2; }
-.identity-panel {
-  display: flex;
-  min-height: 31rem;
-  flex-direction: column;
-  padding: clamp(1.5rem, 5vw, 4rem);
-}
+.identity-page { min-height: 100svh; }
+.identity-shell { width: min(100%, 60rem); }
+.identity-panel { min-height: 32rem; }
+
+/* ---------- Zitadel content ---------- */
 .identity-fields { display: grid; gap: 1.5rem; overflow-wrap: anywhere; }
 .identity-panel h1 {
   margin: 0;
   text-align: start;
-  font-size: clamp(1.8rem, 3.6vw, 2.65rem);
+  font-size: clamp(1.7rem, 3.6vw, 2.4rem);
+  font-weight: 800;
   line-height: 1.35;
 }
-.identity-panel p { margin: 0; }
-.identity-panel label { font-size: .875rem; font-weight: 700; }
+.identity-panel p { margin: 0; max-width: 34rem; font-size: 1rem; line-height: 1.9; color: var(--muted); }
+.identity-fields > h1 + p { margin-block-start: -.75rem; }
+.identity-panel label { display: block; margin-block-end: .5rem; font-size: .9375rem; font-weight: 700; color: #193746; }
 .identity-panel input:not([type=hidden]):not([type=checkbox]):not([type=radio]) {
+  box-sizing: border-box;
+  width: 100%;
   min-height: 3.25rem;
-  padding-inline: .9rem;
-  border: 1px solid #bdc9ce;
-  border-radius: .65rem;
+  padding-inline: 1rem;
+  border: 1.5px solid #aebcc4;
+  border-radius: .75rem;
   background: #fff;
   color: #193746;
+  font-size: 1rem;
+  transition: border-color .15s, box-shadow .15s;
 }
+.identity-panel input:not([type=hidden]):hover { border-color: #7f929d; }
+.identity-panel input:not([type=hidden]):focus { border-color: #193746; box-shadow: 0 0 0 4px hsl(201 46% 19% / .14); outline: none; }
 .identity-panel :is(input[type=email], input[type=password]) { direction: ltr; text-align: start; }
-.identity-panel button { min-height: 44px; }
-.identity-panel button[type=submit] { padding-inline: 1.5rem; font-weight: 700; border-radius: .65rem; }
+
+/* Secondary links such as "register a new user" */
+.identity-panel form a, .identity-panel .identity-fields > a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  width: fit-content;
+  color: var(--secondary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.identity-panel form a:hover { color: var(--primary-dark); }
+
+/* Action row: back on one side, primary on the other, clear hierarchy */
+.identity-panel form div:has(> button[type=submit]) {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: .5rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--border);
+}
+.identity-panel button { min-height: 48px; font-family: inherit; }
+.identity-panel button[type=submit] {
+  min-width: 9rem;
+  padding-inline: 1.75rem;
+  border: 0;
+  border-radius: .8rem;
+  background: var(--secondary);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 .6rem 1.2rem -.7rem hsl(201 46% 19% / .8);
+  cursor: pointer;
+}
+.identity-panel button[type=submit]:hover:not(:disabled) { background: hsl(201 46% 26%); }
+.identity-panel button[type=submit]:disabled {
+  background: hsl(201 18% 88%);
+  color: #44586a;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.identity-panel button:not([type=submit]):not([role]):not([data-radix-collection-item]) {
+  padding-inline: 1.25rem;
+  border: 1.5px solid #aebcc4;
+  border-radius: .8rem;
+  background: transparent;
+  color: var(--secondary);
+  font-weight: 700;
+  cursor: pointer;
+}
+.identity-panel button:not([type=submit]):not([role]):hover { background: var(--surface-soft); }
 .identity-panel :is(a, input, button):focus-visible { outline: 3px solid #ad5609; outline-offset: 2px; }
+
+/* Language selector: quiet, aligned with the form, pinned to the bottom */
 .identity-language {
+  display: flex;
   margin-block-start: auto;
   padding-block-start: 2rem;
 }
-@media (min-width: 820px) {
-  .identity-shell { grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr); }
-  .identity-brand { align-items: flex-start; justify-content: center; }
-}
+.identity-language select, .identity-language button { min-height: 44px; border-radius: .65rem; font-family: inherit; }
+
 @media (max-width: 819px) {
-  .identity-page { align-items: start; padding: 1rem; }
-  .identity-brand { padding: 1.2rem 1.5rem; }
-  .identity-brand img { width: 3.5rem; }
+  .identity-page { align-items: start; }
   .identity-panel { min-height: 0; }
   .identity-language { padding-block-start: 1.5rem; }
+  .identity-panel form div:has(> button[type=submit]) { flex-direction: column-reverse; align-items: stretch; }
+  .identity-panel button[type=submit] { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .identity-panel *, .identity-panel *::before, .identity-panel *::after {

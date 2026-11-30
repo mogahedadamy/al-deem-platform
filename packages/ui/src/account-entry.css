@@ -2,53 +2,95 @@
   display: grid;
   flex: 1;
   place-items: center;
-  padding: clamp(1rem, 5vw, 4rem);
-  background: var(--surface-soft);
+  padding: clamp(1rem, 4vw, 3.5rem);
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, hsl(38 91% 55% / .10), transparent 60%),
+    radial-gradient(50rem 28rem at 0% 110%, hsl(201 46% 19% / .08), transparent 60%),
+    var(--surface-soft);
 }
 
 .identity-shell {
   display: grid;
-  width: min(100%, 57rem);
+  width: min(100%, 60rem);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl, 1.5rem);
   background: var(--surface);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 2rem 5rem -2.5rem hsl(210 30% 13% / .38), 0 .25rem .75rem -.25rem hsl(210 30% 13% / .08);
 }
 
+/* ---------- Brand panel ---------- */
 .identity-brand {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: clamp(1rem, 4vw, 3rem);
-  background: var(--secondary);
+  padding: clamp(1.1rem, 4vw, 3rem);
+  background:
+    radial-gradient(22rem 18rem at 100% 0%, hsl(38 91% 55% / .22), transparent 65%),
+    linear-gradient(150deg, hsl(202 50% 12%), hsl(201 46% 22%));
   color: white;
+}
+.identity-brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(hsl(0 0% 100% / .07) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(to bottom, #000, transparent 85%);
+}
+.identity-brand::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, hsl(38 91% 55%), hsl(25 78% 48%), transparent);
 }
 
 .identity-brand img {
-  width: clamp(3rem, 7vw, 4.5rem);
+  width: clamp(3.25rem, 7vw, 5rem);
   height: auto;
-  border-radius: .85rem;
+  flex: none;
+  border-radius: 1rem;
   background: white;
-  padding: .3rem;
+  padding: .4rem;
+  box-shadow: 0 .75rem 1.5rem -.75rem rgb(0 0 0 / .5);
 }
 
 .identity-brand strong, .identity-brand span { display: block; }
-.identity-brand strong { font-size: clamp(1rem, 2vw, 1.35rem); }
-.identity-brand span { margin-top: .2rem; font-size: .875rem; }
+.identity-brand strong { font-size: clamp(1.05rem, 2vw, 1.4rem); font-weight: 800; line-height: 1.4; }
+.identity-brand span {
+  width: fit-content;
+  margin-top: .45rem;
+  padding: .15rem .75rem;
+  border: 1px solid hsl(38 91% 70% / .45);
+  border-radius: 999px;
+  background: hsl(38 91% 55% / .12);
+  color: hsl(38 90% 82%);
+  font-size: .8125rem;
+  font-weight: 600;
+}
 
+/* ---------- Form panel ---------- */
 .identity-panel {
+  display: flex;
   min-width: 0;
-  padding: clamp(1.15rem, 4vw, 3rem);
+  flex-direction: column;
+  padding: clamp(1.25rem, 4.5vw, 3.25rem);
 }
 
 .identity-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .25rem;
-  padding: .25rem;
+  padding: .3rem;
   background: var(--surface-soft);
-  border-radius: .85rem;
+  border: 1px solid var(--border);
+  border-radius: .95rem;
 }
 
 .identity-tabs a, .identity-action, .identity-help {
@@ -60,24 +102,82 @@
   font-weight: 700;
 }
 
-.identity-tabs a { border-radius: .65rem; color: var(--secondary); text-align: center; }
-.identity-tabs [aria-current="page"] { background: var(--surface); box-shadow: var(--shadow-sm); }
-.identity-panel h1 { margin-block: 1.5rem .65rem; color: var(--secondary); font-size: clamp(1.65rem, 4vw, 2.4rem); font-weight: 900; line-height: 1.4; }
-.identity-panel p { color: var(--muted-foreground, var(--muted)); line-height: 1.9; }
+.identity-tabs a {
+  border-radius: .7rem;
+  color: var(--muted-foreground, var(--muted));
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .15s, color .15s, box-shadow .15s;
+}
+.identity-tabs a:hover { color: var(--secondary); }
+.identity-tabs [aria-current="page"] {
+  background: var(--surface);
+  color: var(--secondary);
+  box-shadow: 0 .15rem .6rem -.2rem hsl(210 30% 13% / .25);
+}
+
+.identity-panel h1 {
+  margin-block: 2rem .6rem;
+  color: var(--secondary);
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.identity-panel p { max-width: 38rem; color: var(--muted-foreground, var(--muted)); line-height: 1.9; }
+.identity-panel p[role="alert"] {
+  margin-block-start: 1rem;
+  padding: .75rem 1rem;
+  border: 1px solid hsl(0 70% 85%);
+  border-inline-start: 4px solid hsl(0 65% 45%);
+  border-radius: .65rem;
+  background: hsl(0 80% 97%);
+  color: hsl(0 60% 32%);
+  font-size: .9375rem;
+  line-height: 1.7;
+}
+
 .identity-action {
   width: 100%;
-  margin-block-start: 1.5rem;
-  padding: .8rem 1rem;
+  margin-block-start: 1.75rem;
+  padding: .85rem 1.25rem;
   border: 0;
-  border-radius: .75rem;
+  border-radius: .8rem;
   background: var(--secondary);
   color: white;
+  font-size: 1rem;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 .6rem 1.2rem -.7rem hsl(201 46% 19% / .8);
+  transition: background-color .15s, transform .1s, box-shadow .15s;
+}
+.identity-action:hover:not(:disabled) { background: hsl(201 46% 26%); }
+.identity-action:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.identity-action:disabled { opacity: .7; cursor: wait; }
+
+.identity-help {
+  display: flex;
+  width: fit-content;
+  margin-block-start: .5rem;
+  padding-inline: .25rem;
+  border: 0;
+  background: none;
+  color: var(--secondary);
+  font-size: .9375rem;
+  text-decoration: underline;
+  text-underline-offset: .25em;
   cursor: pointer;
 }
-.identity-action:disabled { opacity: .75; cursor: wait; }
-.identity-help { display: flex; width: fit-content; margin-block-start: .5rem; text-decoration: underline; text-underline-offset: .2em; }
+.identity-help:hover { color: var(--primary-dark); }
 .identity-panel :is(a, button):focus-visible { outline: 3px solid var(--primary-dark); outline-offset: 2px; }
+
 @media (min-width: 820px) {
   .identity-shell { grid-template-columns: minmax(14rem, 2fr) minmax(0, 3fr); }
-  .identity-brand { flex-direction: column; align-items: flex-start; justify-content: center; }
+  .identity-brand { flex-direction: column; align-items: flex-start; justify-content: flex-start; padding-block-start: clamp(3rem, 12vh, 6rem); }
+}
+@media (max-width: 819px) {
+  .identity-brand img { width: 3.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .identity-tabs a, .identity-action { transition: none; }
 }
