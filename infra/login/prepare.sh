@@ -26,6 +26,8 @@ const file = process.argv[2];
 const source = fs.readFileSync(file, "utf8");
 const marker = '        recordAuthFailure("password", "session_creation_failed", command.organization);';
 if (source.split(marker).length !== 2) throw new Error("Unexpected upstream password action");
-const diagnostic = '        logger.error("Password session creation failed", { code: typeof error?.code === "number" ? error.code : undefined, type: error instanceof Error ? error.name : "unknown" });\n';
-if (!source.includes(diagnostic)) fs.writeFileSync(file, source.replace(marker, diagnostic + marker));
+const oldDiagnostic = '        logger.error("Password session creation failed", { code: typeof error?.code === "number" ? error.code : undefined, type: error instanceof Error ? error.name : "unknown" });\n';
+const diagnostic = '        logger.error("Password session creation failed", { code: typeof error?.code === "number" ? error.code : undefined, type: error instanceof Error ? error.name : "unknown", errorKey: typeof error?.rawMessage === "string" ? error.rawMessage.match(/Errors\\.[A-Za-z.]+/)?.[0] : undefined, errorId: typeof error?.rawMessage === "string" ? error.rawMessage.match(/\\b[A-Z]{2,}-[A-Za-z0-9]+\\b/)?.[0] : undefined });\n';
+const cleaned = source.replace(oldDiagnostic, "");
+if (!cleaned.includes(diagnostic)) fs.writeFileSync(file, cleaned.replace(marker, diagnostic + marker));
 JS
