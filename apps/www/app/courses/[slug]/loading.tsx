@@ -3,10 +3,10 @@ import { Container } from "@/components/ui";
 export default function CourseDetailLoading() {
   return (
     <div aria-busy="true" aria-live="polite">
-      <section className="bg-secondary text-white">
+      <section className="section-dark border-b border-white/10">
         <Container className="animate-pulse py-10 lg:py-16">
           <div className="mb-6 h-4 w-44 rounded-full bg-white/15" />
-          <div className="grid items-center gap-9 lg:grid-cols-[1.15fr_.85fr]">
+          <div className="grid items-center gap-9 lg:grid-cols-[1.12fr_.88fr]">
             <div>
               <div className="h-6 w-24 rounded-full bg-white/15" />
               <div className="mt-5 h-11 w-4/5 rounded-2xl bg-white/20" />
@@ -16,7 +16,7 @@ export default function CourseDetailLoading() {
                 <div className="h-5 w-24 rounded-full bg-white/15" />
               </div>
             </div>
-            <div className="aspect-[3/1] rounded-[1.75rem] bg-white/10 lg:aspect-[16/10]" />
+            <div className="aspect-[16/10] w-full rounded-2xl bg-white/10" />
           </div>
         </Container>
       </section>

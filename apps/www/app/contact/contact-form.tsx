@@ -1,31 +1,120 @@
 // نموذج استفسار (client) — يسجّل Lead في core-api عبر /api/contact.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2, Loader2 } from "lucide-react";
+
+type FieldName = "name" | "email" | "message";
+type FieldErrors = Partial<Record<FieldName, string>>;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateFields(values: {
+  name: string;
+  email: string;
+  message: string;
+}): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!values.name) errors.name = "يرجى إدخال الاسم الكامل.";
+  if (!values.email) {
+    errors.email = "يرجى إدخال البريد الإلكتروني.";
+  } else if (!EMAIL_PATTERN.test(values.email)) {
+    errors.email = "يرجى إدخال بريد إلكتروني صحيح، مثل name@example.com.";
+  }
+  if (!values.message) {
+    errors.message = "يرجى كتابة تفاصيل استفسارك.";
+  }
+  return errors;
+}
 
 export function ContactForm() {
+  const formRef = useRef<HTMLFormElement>(null);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
+  useEffect(() => {
+    if (!dirty || sent) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [dirty, sent]);
+
+  function clearFieldError(field: FieldName) {
+    setDirty(true);
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  async function submitForm(form: HTMLFormElement) {
+    const raw = new FormData(form);
+    const payload = {
+      name: String(raw.get("name") ?? "").trim(),
+      email: String(raw.get("email") ?? "").trim(),
+      phone: String(raw.get("phone") ?? "").trim(),
+      subject: String(raw.get("subject") ?? "استفسار عام").trim(),
+      message: String(raw.get("message") ?? "").trim(),
+    };
+
+    const nextErrors = validateFields(payload);
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      const firstInvalid = (["name", "email", "message"] as const).find(
+        (key) => nextErrors[key],
+      );
+      if (firstInvalid) {
+        const el = form.elements.namedItem(firstInvalid);
+        if (el instanceof HTMLElement) el.focus();
+      }
+      return;
+    }
+
     setBusy(true);
-    setError(null);
+    setServerError(null);
+    setFieldErrors({});
+
     const res = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     }).catch(() => null);
+
     setBusy(false);
+
     if (res && res.ok) {
       setSent(true);
+      setDirty(false);
       form.reset();
     } else {
-      const d = res ? await res.json().catch(() => ({})) : {};
-      setError((d as { message?: string }).message ?? "تعذر الإرسال — حاول لاحقًا");
+      const body = res ? await res.json().catch(() => ({})) : {};
+      setServerError(
+        (body as { message?: string }).message ??
+          "تعذر الإرسال — حاول مرة أخرى بعد قليل.",
+      );
+    }
+  }
+
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    void submitForm(event.currentTarget);
+  }
+
+  function onTextareaKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      event.preventDefault();
+      if (formRef.current && !busy) {
+        formRef.current.requestSubmit();
+      }
     }
   }
 
@@ -33,15 +122,23 @@ export function ContactForm() {
     return (
       <div
         role="status"
-        className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center max-lg:order-first"
+        aria-live="polite"
+        className="card border-emerald-200 bg-emerald-50/80 p-8 text-center max-lg:order-first"
       >
-        <p className="text-2xl font-black text-emerald-700">✓ تم استلام استفسارك</p>
+        <CheckCircle2
+          className="mx-auto h-10 w-10 text-emerald-700"
+          aria-hidden="true"
+        />
+        <p className="mt-4 text-2xl font-black text-emerald-800">
+          تم استلام استفسارك بنجاح
+        </p>
         <p className="mt-2 text-sm leading-7 text-emerald-900">
-          شكرًا لتواصلك — سنرد على بريدك خلال يوم عمل واحد.
+          شكراً لتواصلك — سنرد على بريدك الإلكتروني خلال يوم عمل واحد.
         </p>
         <button
+          type="button"
           onClick={() => setSent(false)}
-          className="mt-6 min-h-11 rounded-full border border-emerald-600 px-6 py-2 text-sm font-semibold text-emerald-700"
+          className="button button-ghost mt-6 !border-emerald-600/40 !bg-white !text-emerald-800 hover:!border-emerald-700 hover:!bg-emerald-50"
         >
           إرسال استفسار آخر
         </button>
@@ -51,65 +148,120 @@ export function ContactForm() {
 
   return (
     <form
+      ref={formRef}
       id="contact-form"
+      noValidate
       onSubmit={onSubmit}
-      className="card p-6 shadow-md max-lg:order-first md:p-8"
+      className="card scroll-mt-24 p-6 max-lg:order-first md:p-8"
       aria-labelledby="form-title"
     >
-      <h2 id="form-title" className="text-lg font-black text-secondary">
+      <h2 id="form-title" className="text-xl font-black text-secondary">
         أرسل استفسارك
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">نرد عادة خلال يوم عمل واحد.</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        نرد عادة خلال يوم عمل واحد.
+      </p>
 
       <div className="mt-6 space-y-5">
         <div>
-          <label htmlFor="name" className="mb-2 block text-sm font-medium text-secondary">
+          <label
+            htmlFor="name"
+            className="mb-2 block text-sm font-bold text-secondary"
+          >
             الاسم الكامل
           </label>
           <input
             id="name"
             name="name"
+            type="text"
             required
             maxLength={200}
             autoComplete="name"
-            className="form-control"
+            placeholder="مثال: محمد أحمد علي…"
+            aria-invalid={Boolean(fieldErrors.name) || undefined}
+            aria-describedby={fieldErrors.name ? "name-error" : undefined}
+            onChange={() => clearFieldError("name")}
+            className="form-control text-base"
           />
+          {fieldErrors.name && (
+            <p
+              id="name-error"
+              role="alert"
+              className="mt-1.5 text-xs font-bold text-red-700"
+            >
+              {fieldErrors.name}
+            </p>
+          )}
         </div>
-        <div>
-          <label htmlFor="email" className="mb-2 block text-sm font-medium text-secondary">
-            البريد الإلكتروني
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            dir="ltr"
-            className="form-control"
-          />
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="email"
+              className="mb-2 block text-sm font-bold text-secondary"
+            >
+              البريد الإلكتروني
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              inputMode="email"
+              required
+              autoComplete="email"
+              spellCheck={false}
+              dir="ltr"
+              placeholder="name@example.com…"
+              aria-invalid={Boolean(fieldErrors.email) || undefined}
+              aria-describedby={fieldErrors.email ? "email-error" : undefined}
+              onChange={() => clearFieldError("email")}
+              className="form-control text-base"
+            />
+            {fieldErrors.email && (
+              <p
+                id="email-error"
+                role="alert"
+                className="mt-1.5 text-xs font-bold text-red-700"
+              >
+                {fieldErrors.email}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="phone"
+              className="mb-2 block text-sm font-bold text-secondary"
+            >
+              رقم الهاتف (اختياري)
+            </label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              spellCheck={false}
+              dir="ltr"
+              placeholder="+249 91 234 5678…"
+              onChange={() => setDirty(true)}
+              className="form-control text-base"
+            />
+          </div>
         </div>
+
         <div>
-          <label htmlFor="phone" className="mb-2 block text-sm font-medium text-secondary">
-            رقم الهاتف (اختياري)
-          </label>
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            dir="ltr"
-            className="form-control"
-          />
-        </div>
-        <div>
-          <label htmlFor="subject" className="mb-2 block text-sm font-medium text-secondary">
+          <label
+            htmlFor="subject"
+            className="mb-2 block text-sm font-bold text-secondary"
+          >
             موضوع الاستفسار
           </label>
           <select
             id="subject"
             name="subject"
-            className="form-control"
+            onChange={() => setDirty(true)}
+            className="form-control text-base"
           >
             <option>التسجيل في دورة</option>
             <option>محتوى الدورات والشهادات</option>
@@ -117,8 +269,12 @@ export function ContactForm() {
             <option>استفسار عام</option>
           </select>
         </div>
+
         <div>
-          <label htmlFor="message" className="mb-2 block text-sm font-medium text-secondary">
+          <label
+            htmlFor="message"
+            className="mb-2 block text-sm font-bold text-secondary"
+          >
             رسالتك
           </label>
           <textarea
@@ -127,23 +283,58 @@ export function ContactForm() {
             required
             maxLength={4000}
             rows={5}
-            className="form-control resize-none"
+            placeholder="اكتب تفاصيل استفسارك أو البرنامج المطلوب…"
+            aria-invalid={Boolean(fieldErrors.message) || undefined}
+            aria-describedby={
+              fieldErrors.message ? "message-error message-hint" : "message-hint"
+            }
+            onChange={() => clearFieldError("message")}
+            onKeyDown={onTextareaKeyDown}
+            className="form-control resize-y text-base leading-7"
           />
+          {fieldErrors.message && (
+            <p
+              id="message-error"
+              role="alert"
+              className="mt-1.5 text-xs font-bold text-red-700"
+            >
+              {fieldErrors.message}
+            </p>
+          )}
+          <p id="message-hint" className="mt-1.5 text-xs text-muted-foreground">
+            يمكنك الإرسال السريع بالضغط على{" "}
+            <kbd
+              translate="no"
+              dir="ltr"
+              className="rounded border border-border bg-surface-soft px-1.5 py-0.5 font-mono text-[11px] text-secondary"
+            >
+              Ctrl+Enter
+            </kbd>
+          </p>
         </div>
       </div>
 
-      {error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      <div aria-live="polite">
+        {serverError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700"
+          >
+            {serverError}
+          </p>
+        )}
+      </div>
 
       <button
         type="submit"
         disabled={busy}
-        className="button button-primary mt-8 w-full disabled:cursor-not-allowed disabled:opacity-60"
+        aria-busy={busy}
+        className="button button-primary mt-7 w-full disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {busy ? "جارٍ الإرسال…" : "إرسال الاستفسار"}
+        {busy && (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        )}
+        <span>إرسال الاستفسار</span>
       </button>
     </form>
   );

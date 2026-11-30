@@ -1,10 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { SiteFooter, SiteHeader } from "@/components/chrome";
 import { SITE } from "@/lib/site-content";
 import "@alameed/ui/src/fonts/cairo.css";
 import "./globals.css";
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://alameedtraining.com";
+
+export const viewport: Viewport = {
+  themeColor: "#faf8f4",
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE),
@@ -35,7 +40,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ar" dir="rtl" className="h-full antialiased">
       <body className="min-h-full bg-background text-foreground">
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:font-bold focus:text-secondary">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:border focus:border-border focus:bg-surface focus:px-4 focus:py-2.5 focus:font-bold focus:text-secondary focus:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
           الانتقال إلى المحتوى
         </a>
         <div className="flex min-h-screen flex-col">
