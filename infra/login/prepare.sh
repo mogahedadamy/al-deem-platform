@@ -15,19 +15,15 @@ node --input-type=module - "$login/locales/ar.json" <<'JS'
 import fs from "node:fs";
 const file = process.argv[2];
 const messages = JSON.parse(fs.readFileSync(file, "utf8"));
+messages.password.errors.failedToAuthenticateNoLimit = "تعذّر التحقق من بيانات الدخول. تأكّد من اسم الدخول وكلمة المرور.";
 messages.common.title = "الحساب الموحد";
 messages.register.description = "أنشئ حسابك في مركز العميد للتدريب.";
 messages.register.errors.couldNotCreateUser = "تعذّر إنشاء الحساب. إذا سبق لك استخدام هذا البريد، جرّب تسجيل الدخول أو استعادة كلمة المرور.";
 fs.writeFileSync(file, JSON.stringify(messages, null, 2));
 JS
-node --input-type=module - "$login/src/lib/actions/password.ts" <<'JS'
-import fs from "node:fs";
-const file = process.argv[2];
-const source = fs.readFileSync(file, "utf8");
-const marker = '        recordAuthFailure("password", "session_creation_failed", command.organization);';
-if (source.split(marker).length !== 2) throw new Error("Unexpected upstream password action");
-const oldDiagnostic = '        logger.error("Password session creation failed", { code: typeof error?.code === "number" ? error.code : undefined, type: error instanceof Error ? error.name : "unknown" });\n';
-const diagnostic = '        logger.error("Password session creation failed", { code: typeof error?.code === "number" ? error.code : undefined, type: error instanceof Error ? error.name : "unknown", errorKey: typeof error?.rawMessage === "string" ? error.rawMessage.match(/Errors\\.[A-Za-z.]+/)?.[0] : undefined, errorId: typeof error?.rawMessage === "string" ? error.rawMessage.match(/\\b[A-Z]{2,}-[A-Za-z0-9]+\\b/)?.[0] : undefined });\n';
-const cleaned = source.replace(oldDiagnostic, "");
-if (!cleaned.includes(diagnostic)) fs.writeFileSync(file, cleaned.replace(marker, diagnostic + marker));
-JS
+# Regenerate the two patched files from the pinned release, including on cached builds.
+actions=apps/login/src/lib/actions
+for file in password.ts password-send.test.ts; do
+  git -C "$source_dir" show "HEAD:$actions/$file" > "$source_dir/$actions/$file"
+done
+git -C "$source_dir" apply "$root/infra/login/password-session.patch"
