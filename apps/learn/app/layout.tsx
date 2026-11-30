@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@alameed/ui/src/fonts/cairo.css";
 import "./globals.css";
 import { LearnFooter, LearnHeader } from "./shell";
@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   },
   description:
     "منصة التعلم الإلكتروني لمركز العميد للتدريب — دوراتي، دروسي، تقدمي، اختباراتي، وشهاداتي.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#faf8f4",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

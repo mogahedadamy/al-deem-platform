@@ -1,96 +1,176 @@
 // طلب النسخة الورقية — عبر proxy.
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircleIcon, SpinnerIcon } from "@/components/icons";
+
+type FieldErrors = {
+  address?: string;
+  phone?: string;
+};
 
 export function RequestPaperForm({ certificateId }: { certificateId: string }) {
   const router = useRouter();
+  const addressRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!address.trim() || !phone.trim()) {
-      setError("العنوان والهاتف مطلوبان");
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedAddress = address.trim();
+    const trimmedPhone = phone.trim();
+    const nextErrors: FieldErrors = {};
+
+    if (!trimmedAddress) {
+      nextErrors.address = "أدخل عنوان التسليم الكامل.";
+    }
+    if (!trimmedPhone) {
+      nextErrors.phone = "أدخل رقم هاتف صالح للتواصل.";
+    }
+
+    if (nextErrors.address || nextErrors.phone) {
+      setFieldErrors(nextErrors);
+      setError(null);
+      if (nextErrors.address) addressRef.current?.focus();
+      else if (nextErrors.phone) phoneRef.current?.focus();
       return;
     }
+
     setBusy(true);
     setError(null);
+    setFieldErrors({});
     const res = await fetch("/api/certificates/paper", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         certificateId,
-        deliveryAddress: address,
-        deliveryPhone: phone,
+        deliveryAddress: trimmedAddress,
+        deliveryPhone: trimmedPhone,
       }),
-    });
+    }).catch(() => null);
     setBusy(false);
-    if (res.ok) {
+
+    if (res?.ok) {
       setDone(true);
       setOpen(false);
       router.refresh();
     } else {
-      const b = await res.json().catch(() => null);
-      setError(b?.message ?? "تعذر إرسال الطلب");
+      const body = res ? await res.json().catch(() => null) : null;
+      setError(body?.message ?? "تعذر إرسال الطلب. حاول مرة أخرى.");
     }
   }
 
   if (done) {
     return (
-      <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status" aria-live="polite">
-        ✓ طُلبت النسخة الورقية — سيتم تسليمها للعنوان المحدد.
-      </p>
+      <div
+        className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-800"
+        role="status"
+        aria-live="polite"
+      >
+        <CheckCircleIcon className="h-4 w-4 shrink-0" />
+        <span>طُلبت النسخة الورقية — سيتم تسليمها للعنوان المحدد.</span>
+      </div>
     );
   }
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 border-t border-border pt-4">
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="min-h-11 text-sm font-semibold text-secondary underline decoration-primary decoration-2 underline-offset-4 hover:text-primary"
+          className="app-button app-button-outline min-h-11 text-sm"
           aria-expanded={open}
         >
           اطلب نسخة ورقية رسمية
         </button>
       ) : (
-        <form onSubmit={submit} className="space-y-2 border-t border-border pt-3">
-          <label className="block text-sm font-bold text-secondary">عنوان التسليم الكامل<input
-            type="text"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            autoComplete="street-address"
-            className="app-input mt-1"
-          /></label>
-          <label className="block text-sm font-bold text-secondary">رقم الهاتف<input
-            type="tel"
-            dir="ltr"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+2499xxxxxxxx"
-            autoComplete="tel"
-            className="app-input mt-1"
-          /></label>
-          {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+        <form onSubmit={submit} noValidate className="space-y-3.5">
+          <label className="block text-sm font-bold text-secondary">
+            <span>عنوان التسليم الكامل</span>
+            <input
+              ref={addressRef}
+              type="text"
+              value={address}
+              onChange={(event) => {
+                setAddress(event.target.value);
+                if (fieldErrors.address) {
+                  setFieldErrors((prev) => ({ ...prev, address: undefined }));
+                }
+              }}
+              placeholder="مثال: الخرطوم، الرياض، شارع المشتل…"
+              autoComplete="street-address"
+              aria-invalid={Boolean(fieldErrors.address)}
+              className="app-input mt-1.5 text-base"
+            />
+            {fieldErrors.address && (
+              <span className="mt-1 block text-xs font-semibold text-danger" role="alert">
+                {fieldErrors.address}
+              </span>
+            )}
+          </label>
+
+          <label className="block text-sm font-bold text-secondary">
+            <span>رقم الهاتف</span>
+            <input
+              ref={phoneRef}
+              type="tel"
+              dir="ltr"
+              spellCheck={false}
+              value={phone}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                if (fieldErrors.phone) {
+                  setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                }
+              }}
+              placeholder="مثال: +249 91 234 5678…"
+              autoComplete="tel"
+              aria-invalid={Boolean(fieldErrors.phone)}
+              className="app-input mt-1.5 text-base tabular-nums"
+            />
+            {fieldErrors.phone && (
+              <span className="mt-1 block text-xs font-semibold text-danger" role="alert">
+                {fieldErrors.phone}
+              </span>
+            )}
+          </label>
+
+          <div aria-live="polite">
+            {error && (
+              <p
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-danger"
+                role="alert"
+              >
+                {error}
+              </p>
+            )}
+          </div>
+
           <div className="flex flex-col gap-2 sm:flex-row">
             <button
               type="submit"
               disabled={busy}
-              className="app-button app-button-primary disabled:opacity-60"
+              className="app-button app-button-primary min-h-11 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busy ? "جارٍ الإرسال..." : "إرسال الطلب"}
+              {busy && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+              <span>إرسال الطلب</span>
             </button>
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              className="app-button app-button-outline"
+              onClick={() => {
+                setOpen(false);
+                setFieldErrors({});
+                setError(null);
+              }}
+              className="app-button app-button-outline min-h-11"
             >
               إلغاء
             </button>

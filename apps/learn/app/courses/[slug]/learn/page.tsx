@@ -4,6 +4,14 @@ import { auth } from "@/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet, type MyEnrollment, type PublicCourse } from "@/lib/api";
+import {
+  AlertTriangleIcon,
+  ArrowLeftIcon,
+  BookOpenIcon,
+  CheckCircleIcon,
+  LockIcon,
+  RadioIcon,
+} from "@/components/icons";
 import { LessonPlayer } from "./player-client";
 import { LiveSessionsList } from "./live-sessions";
 
@@ -38,7 +46,6 @@ export default async function LearnCoursePage({ params }: { params: Params }) {
   const course = await fetchCourse(slug);
   if (!course) notFound();
 
-  // تسجيل الطالب في هذه الدورة
   const enrollments = session
     ? await apiGet<{ items: MyEnrollment[] }>(session, "/me/enrollments")
     : null;
@@ -50,47 +57,58 @@ export default async function LearnCoursePage({ params }: { params: Params }) {
     myEnrollment?.status === "active" || myEnrollment?.status === "completed";
 
   if (!entitled) {
-    // غير مسجّل — صفحة الدورة العامة مع تدفق التسجيل (صفحة [slug] القائمة)
     return (
       <div className="flex flex-1 flex-col">
-        <header className="border-b border-border bg-surface">
-          <div className="mx-auto max-w-4xl px-6 py-10">
-            <nav className="mb-3 text-sm text-muted">
-              <Link href="/dashboard" className="hover:text-primary">
+        <header className="app-header-band">
+          <div className="app-container max-w-5xl py-8">
+            <nav className="mb-3 text-sm text-muted" aria-label="مسار التنقل">
+              <Link href="/dashboard" className="transition-colors hover:text-primary-dark">
                 لوحة التحكم
               </Link>
-              <span className="mx-2">/</span>
-              <span className="font-medium text-secondary">{course.title}</span>
+              <span className="mx-2" aria-hidden="true">/</span>
+              <span className="font-semibold text-secondary">{course.title}</span>
             </nav>
-            <h1 className="text-2xl font-black text-secondary">{course.title}</h1>
+            <p className="app-kicker">قاعة التعلّم</p>
+            <h1 className="app-title">{course.title}</h1>
           </div>
         </header>
-        <div className="mx-auto max-w-4xl flex-1 px-6 py-16 text-center">
+        <div className="app-page max-w-5xl flex-1">
           {myEnrollment ? (
-            <div className="mx-auto max-w-md rounded-xl border border-amber-200 bg-amber-50 px-6 py-8">
+            <div className="app-alert mx-auto max-w-md border-amber-200 bg-amber-50 text-amber-900">
+              <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-amber-800">
+                <AlertTriangleIcon className="h-5 w-5" />
+              </div>
               <p className="font-bold text-amber-900">
                 {myEnrollment.status === "pending_payment"
                   ? "تسجيلك بانتظار اعتماد الدفع"
                   : "تسجيلك غير نشط"}
               </p>
-              <p className="mt-2 text-sm text-amber-800">
+              <p className="mt-2 text-sm leading-6 text-amber-800">
                 صفحة الدورة الرئيسية تعرض حالة الدفع ورفع الإيصال.
               </p>
               <Link
                 href={`/courses/${slug}`}
-                className="mt-4 inline-block rounded-full bg-secondary px-6 py-2.5 text-sm font-semibold text-secondary-foreground"
+                className="app-button app-button-primary mt-5 min-h-11 text-sm"
               >
                 الذهاب لصفحة الدورة
+                <ArrowLeftIcon className="h-4 w-4" />
               </Link>
             </div>
           ) : (
-            <div className="mx-auto max-w-md rounded-xl border border-border bg-surface px-6 py-8">
+            <div className="app-card mx-auto max-w-md p-8 text-center">
+              <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-surface-soft text-secondary">
+                <LockIcon className="h-5 w-5" />
+              </div>
               <p className="font-bold text-secondary">لست مسجلًا في هذه الدورة</p>
+              <p className="mt-1.5 text-sm text-muted">
+                سجّل في البرنامج التدريبي لفتح جميع الدروس والاختبار النهائي.
+              </p>
               <Link
                 href={`/courses/${slug}`}
-                className="mt-4 inline-block rounded-full bg-secondary px-6 py-2.5 text-sm font-semibold text-secondary-foreground"
+                className="app-button app-button-primary mt-5 min-h-11 text-sm"
               >
                 سجّل الآن
+                <ArrowLeftIcon className="h-4 w-4" />
               </Link>
             </div>
           )}
@@ -99,7 +117,6 @@ export default async function LearnCoursePage({ params }: { params: Params }) {
     );
   }
 
-  // مسجّل ونشط — اجلب الدروس مع حالة المشاهدة (entitlement خادمي)
   const lessonsRes = await fetch(
     `${API_PUB}/me/enrollments/${myEnrollment!.id}/lessons?courseId=${course.id}`,
     {
@@ -116,53 +133,69 @@ export default async function LearnCoursePage({ params }: { params: Params }) {
     : { lessons: [] };
   const lessons = lessonsData.lessons;
   const viewedCount = lessons.filter((l) => l.viewed).length;
-  const pct = lessons.length
-    ? Math.round((viewedCount / lessons.length) * 100)
-    : 0;
+  const pct = lessons.length ? Math.round((viewedCount / lessons.length) * 100) : 0;
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b border-border bg-surface">
-        <div className="app-container max-w-5xl py-8">
+      <header className="app-header-band">
+        <div className="app-container max-w-5xl py-7 sm:py-8">
           <nav className="mb-3 text-sm text-muted" aria-label="مسار التنقل">
-            <Link href="/dashboard" className="hover:text-primary">لوحة التحكم</Link>
-            <span className="mx-2">/</span>
-            <span className="font-medium text-secondary">{course.title}</span>
+            <Link href="/dashboard" className="transition-colors hover:text-primary-dark">
+              لوحة التحكم
+            </Link>
+            <span className="mx-2" aria-hidden="true">/</span>
+            <span className="font-semibold text-secondary">{course.title}</span>
           </nav>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-2xl font-black text-secondary md:text-3xl">
-              {course.title}
-            </h1>
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-secondary">
-                {pct}%
-              </span>
+
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="app-kicker">قاعة التعلّم</p>
+              <h1 className="app-title mt-1 text-2xl sm:text-3xl">{course.title}</h1>
+            </div>
+
+            <div className="flex shrink-0 flex-col gap-1.5 sm:min-w-44 sm:items-end">
+              <div className="flex items-center gap-2 text-xs font-bold tabular-nums text-secondary">
+                <span>
+                  {viewedCount} من {lessons.length} درسًا
+                </span>
+                <span className="text-muted">·</span>
+                <span className="text-primary-dark">{pct}%</span>
+              </div>
               <div
-                className="h-2 w-32 overflow-hidden rounded-full bg-border"
+                className="app-progress-track w-full sm:w-44"
                 role="progressbar"
+                aria-label="نسبة إنجاز الدورة"
                 aria-valuenow={pct}
                 aria-valuemin={0}
                 aria-valuemax={100}
               >
                 <div
-                  className="h-full rounded-full bg-primary transition-all"
+                  className="app-progress-fill transition-[width] duration-300"
                   style={{ width: `${pct}%` }}
                 />
               </div>
+              {myEnrollment!.status === "completed" && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-success">
+                  <CheckCircleIcon className="h-3.5 w-3.5" />
+                  دورة مكتملة
+                </span>
+              )}
             </div>
           </div>
-          <p className="mt-1 text-sm text-muted">
-            {viewedCount} من {lessons.length} درسًا
-            {myEnrollment!.status === "completed" && " — مكتملة ✓"}
-          </p>
         </div>
       </header>
 
       <div className="app-page max-w-5xl flex-1">
         {lessons.length === 0 ? (
-          <p className="py-12 text-center text-muted">
-            لم تُضف دروس الدورة بعد.
-          </p>
+          <div className="app-empty">
+            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-surface-soft text-secondary">
+              <BookOpenIcon className="h-5 w-5" />
+            </div>
+            <p className="font-bold text-secondary">لم تُضف دروس الدورة بعد</p>
+            <p className="mt-1 text-sm text-muted">
+              ستظهر الدروس هنا فور استكمالها من قِبل المدرب.
+            </p>
+          </div>
         ) : (
           <LessonPlayer
             enrollmentId={myEnrollment!.id}
@@ -171,12 +204,19 @@ export default async function LearnCoursePage({ params }: { params: Params }) {
           />
         )}
 
-        {/* الحصص المباشرة (قرار #5 — دورات has_live_sessions فقط) */}
         {course.hasLiveSessions && (
-          <section className="mt-12" aria-labelledby="live-sessions">
-            <h2 id="live-sessions" className="mb-4 text-xl font-bold text-secondary">
-              الحصص المباشرة
-            </h2>
+          <section
+            className="mt-12 border-t border-border pt-10"
+            aria-labelledby="live-sessions"
+          >
+            <div className="mb-4 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-soft text-secondary">
+                <RadioIcon className="h-4 w-4" />
+              </span>
+              <h2 id="live-sessions" className="text-xl font-black text-secondary">
+                الحصص المباشرة
+              </h2>
+            </div>
             <LiveSessionsList courseId={course.id} />
           </section>
         )}
