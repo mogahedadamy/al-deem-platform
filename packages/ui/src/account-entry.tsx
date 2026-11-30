@@ -52,12 +52,12 @@ export function AccountEntry({ portal, mode, callbackUrl, helpUrl, authError }: 
   const invitation = staff && registering;
   const content = portals[portal];
 
-  async function proceed() {
+  async function proceed(switchAccount = false) {
     setBusy(true);
     setFailed(false);
     try {
       await signIn("zitadel", { redirectTo: next ?? (portal === "learn" ? "/dashboard" : "/") },
-        registering ? { prompt: "create" } : undefined);
+        registering ? { prompt: "create" } : switchAccount ? { prompt: "select_account" } : undefined);
     } catch {
       setFailed(true);
     } finally {
@@ -89,10 +89,11 @@ export function AccountEntry({ portal, mode, callbackUrl, helpUrl, authError }: 
           {invitation ? (
             <a className="identity-action" href="mailto:support@alameedtraining.com?subject=طلب%20حساب%20موظف">إرسال طلب إلى الدعم</a>
           ) : (
-            <button type="button" className="identity-action" disabled={busy} onClick={proceed}>
+            <button type="button" className="identity-action" disabled={busy} onClick={() => proceed()}>
               {busy ? "جارٍ فتح بوابة الحساب…" : registering ? "إنشاء حساب طالب" : staff ? "تسجيل الدخول إلى النظام الإداري" : "متابعة إلى تسجيل الدخول"}
             </button>
           )}
+          {!registering && <button type="button" className="identity-help" disabled={busy} onClick={() => proceed(true)}>الدخول بحساب آخر</button>}
           {failed && <p role="alert">تعذّر فتح بوابة الحساب. حاول مجدداً.</p>}
           {helpUrl && <a className="identity-help" href={helpUrl}>تواصل مع المركز للمساعدة</a>}
         </div>
