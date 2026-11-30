@@ -55,9 +55,9 @@ export default async function ErpHome() {
             <p className="font-black">لا توجد مساحة إدارية مخصصة لهذا الحساب</p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 max-sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {available.map((workspace) => (
-              <Link key={workspace.href} href={workspace.href} className="app-card app-card-interactive min-h-40 p-5 sm:p-6">
+              <Link key={workspace.href} href={workspace.href} className="app-card app-card-interactive min-h-40 p-5 max-sm:min-h-0 max-sm:p-4 sm:p-6">
                 <span className="app-kicker">مساحة عمل</span>
                 <h2 className="mt-3 text-lg font-black text-secondary">{workspace.title}</h2>
                 <p className="mt-2 text-sm leading-7 text-muted">{workspace.description}</p>

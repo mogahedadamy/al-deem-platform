@@ -3,7 +3,7 @@ import { siteUrl } from "@/lib/site-url";
 
 export default function NotFound() {
   return (
-    <main className="app-page flex flex-1 items-center justify-center text-center">
+    <div className="app-page flex flex-1 items-center justify-center text-center">
       <div className="app-empty max-w-xl">
         <p className="text-5xl font-black text-primary">٤٠٤</p>
         <h1 className="mt-5 text-2xl font-black text-secondary sm:text-3xl">الصفحة غير موجودة</h1>
@@ -13,6 +13,6 @@ export default function NotFound() {
           <a href={siteUrl("/courses")} className="app-button app-button-outline min-h-12">تصفّح الدورات</a>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

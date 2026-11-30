@@ -101,8 +101,23 @@ export default async function UsersPage({
       </header>
 
       <div className="app-page flex-1">
-        <p className="app-table-hint" id="users-table-hint">يمكن تمرير الجدول أفقياً عند ضيق الشاشة، وتبقى هوية المستخدم في العمود الأول.</p>
-        <div className="app-table-wrap" tabIndex={0} role="region" aria-label="المستخدمون وأدوارهم" aria-describedby="users-table-hint">
+        <ul className="space-y-3 lg:hidden" aria-label="المستخدمون وأدوارهم">
+          {data.items.map((u) => (
+            <li key={u.id} className="app-card p-4">
+              <div className="mb-3 border-b border-border pb-3">
+                <p className="font-bold text-secondary">{u.fullName || "—"}</p>
+                <p className="mt-0.5 break-all text-xs text-muted" dir="ltr">{u.email || "—"}</p>
+              </div>
+              <RoleActions
+                userId={u.id}
+                current={rolesByUser.get(u.id) ?? []}
+                roles={ROLES}
+              />
+            </li>
+          ))}
+        </ul>
+        <p className="app-table-hint hidden lg:block" id="users-table-hint">يمكن تمرير الجدول أفقياً عند ضيق الشاشة، وتبقى هوية المستخدم في العمود الأول.</p>
+        <div className="app-table-wrap hidden lg:block" tabIndex={0} role="region" aria-label="المستخدمون وأدوارهم" aria-describedby="users-table-hint">
           <table className="min-w-[760px] text-sm">
             <caption className="sr-only">قائمة المستخدمين مع البريد والأدوار الحالية وإجراءات تعديلها</caption>
             <thead>

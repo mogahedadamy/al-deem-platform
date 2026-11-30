@@ -16,7 +16,7 @@ export async function LearnHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-surface/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:h-20 md:px-6">
-        <Link href={session ? "/dashboard" : "/"} className="flex min-w-0 items-center gap-3">
+        <Link href={session ? "/dashboard" : "/"} className="flex min-w-0 items-center gap-3 max-lg:min-h-11">
           <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-white p-1"><Image src="/brand/logo.webp" width={40} height={40} alt="" /></span>
           <span className="min-w-0"><strong className="block truncate text-sm text-secondary sm:text-base">منصة العميد للتعلم</strong><small className="hidden text-muted sm:block">Alameed Learning</small></span>
         </Link>
@@ -45,12 +45,12 @@ export async function LearnHeader() {
               </LearnMobileNavigation>
             </div>
           </>
-        ) : <Link href="/login" className="min-h-11 rounded-xl bg-secondary px-5 py-3 text-sm font-bold text-white">تسجيل الدخول</Link>}
+        ) : <Link href="/login" className="min-h-11 rounded-xl bg-secondary px-5 py-3 text-sm font-bold text-white max-lg:inline-flex max-lg:items-center max-lg:!text-white">تسجيل الدخول</Link>}
       </div>
     </header>
   );
 }
 
 export function LearnFooter() {
-  return <footer className="border-t border-border bg-surface"><div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-muted sm:flex-row sm:justify-between"><span>© {new Date().getFullYear()} مركز العميد للتدريب</span><Link href={SITE_URL}>الموقع الرسمي</Link></div></footer>;
+  return <footer className="border-t border-border bg-surface"><div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-muted max-sm:py-4 sm:flex-row sm:justify-between"><span>© {new Date().getFullYear()} مركز العميد للتدريب</span><Link href={SITE_URL} className="max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:font-bold max-lg:text-secondary">الموقع الرسمي</Link></div></footer>;
 }

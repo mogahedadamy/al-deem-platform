@@ -124,6 +124,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .erp-topbar { height: 5rem; }
   .erp-sidebar { top: 5rem; display: flex; height: calc(100svh - 5rem); }
 }
+@media (max-width: 63.99rem) {
+  nav[aria-label="مسار التنقل"] a { display: inline-flex; min-height: 2.75rem; min-width: 2.75rem; align-items: center; }
+}
 @media (max-width: 639px) {
   .app-page { width: min(100% - 1.25rem, 82rem); padding-block: 1.5rem 2.5rem; }
   .app-table-wrap table { min-width: 38rem; }

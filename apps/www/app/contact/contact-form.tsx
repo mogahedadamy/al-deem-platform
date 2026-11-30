@@ -33,7 +33,7 @@ export function ContactForm() {
     return (
       <div
         role="status"
-        className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center"
+        className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center max-lg:order-first"
       >
         <p className="text-2xl font-black text-emerald-700">✓ تم استلام استفسارك</p>
         <p className="mt-2 text-sm leading-7 text-emerald-900">
@@ -41,7 +41,7 @@ export function ContactForm() {
         </p>
         <button
           onClick={() => setSent(false)}
-          className="mt-6 rounded-full border border-emerald-600 px-6 py-2 text-sm font-semibold text-emerald-700"
+          className="mt-6 min-h-11 rounded-full border border-emerald-600 px-6 py-2 text-sm font-semibold text-emerald-700"
         >
           إرسال استفسار آخر
         </button>
@@ -53,7 +53,7 @@ export function ContactForm() {
     <form
       id="contact-form"
       onSubmit={onSubmit}
-      className="card p-6 shadow-md md:p-8"
+      className="card p-6 shadow-md max-lg:order-first md:p-8"
       aria-labelledby="form-title"
     >
       <h2 id="form-title" className="text-lg font-black text-secondary">

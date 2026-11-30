@@ -65,7 +65,7 @@ export default async function CourseDetailPage({ params }: { params: Params }) {
       <section className="relative overflow-hidden bg-secondary text-white">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(239,139,48,.2),transparent_32%)]" />
         <Container className="relative z-10 py-10 lg:py-16">
-          <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs text-white/55" aria-label="مسار التنقل"><Link href="/">الرئيسية</Link><span>/</span><Link href="/courses">الدورات</Link><span>/</span><span className="text-white/80">{course.title}</span></nav>
+          <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs text-white/55" aria-label="مسار التنقل"><Link href="/" className="max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center">الرئيسية</Link><span>/</span><Link href="/courses" className="max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center">الدورات</Link><span>/</span><span className="text-white/80">{course.title}</span></nav>
           <div className="grid items-center gap-9 lg:grid-cols-[1.15fr_.85fr]">
             <div>
               <div className="flex flex-wrap items-center gap-2"><LevelBadge level={course.level} />{course.hasLiveSessions && <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-3 py-1 text-xs font-bold text-red-200"><Radio className="h-3.5 w-3.5" /> يتضمن بثاً مباشراً</span>}</div>

@@ -109,7 +109,7 @@ export default async function CertificatesPage() {
                       href={`${siteUrl("/verify")}?serial=${encodeURIComponent(c.serialNumber)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-semibold text-primary-dark hover:text-primary"
+                      className="text-sm font-semibold text-primary-dark hover:text-primary max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
                     >
                       صفحة التحقق ↗
                     </a>

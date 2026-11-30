@@ -140,7 +140,11 @@ export function LessonPlayer({ enrollmentId, courseSlug, lessons }: { enrollment
         <div className="min-w-0">
         <div className="overflow-hidden rounded-xl border border-border bg-surface">
           {loading ? (
-            <div className="flex aspect-video items-center justify-center text-muted">جارٍ التحميل…</div>
+            <div className="flex aspect-video animate-pulse flex-col items-center justify-center gap-3 bg-surface-soft" aria-busy="true">
+              <div className="h-12 w-12 rounded-full bg-border" />
+              <div className="h-3 w-32 rounded-full bg-border" />
+              <span className="sr-only">جارٍ تحميل الدرس</span>
+            </div>
           ) : error ? (
             <div className="flex aspect-video flex-col items-center justify-center gap-4 px-6 text-center text-red-700" role="alert"><span>{error}</span><button type="button" onClick={() => { setLoading(true); setError(null); setReloadKey((key) => key + 1); }} className="app-button app-button-outline">إعادة المحاولة</button></div>
           ) : content?.type === "video" && content.videoUrl ? (
@@ -181,7 +185,7 @@ export function LessonPlayer({ enrollmentId, courseSlug, lessons }: { enrollment
           </div>
           {allViewed && (
             <p className="mt-6 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-              ✓ أكملت كل دروس الدورة — <a href={`/courses/${courseSlug}/quiz`} className="underline">ابدأ الاختبار النهائي</a> لإصدار الشهادة بعد النجاح.
+              ✓ أكملت كل دروس الدورة — <a href={`/courses/${courseSlug}/quiz`} className="underline max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">ابدأ الاختبار النهائي</a> لإصدار الشهادة بعد النجاح.
             </p>
           )}
         </div>

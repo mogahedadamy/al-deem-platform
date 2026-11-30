@@ -107,7 +107,7 @@ export default async function FinancePage() {
                     href={receiptHref(p.receiptUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-block text-sm font-medium text-primary-dark hover:text-primary"
+                    className="mt-2 inline-block text-sm font-medium text-primary-dark hover:text-primary max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
                   >
                     فتح الإيصال ↗
                   </a>

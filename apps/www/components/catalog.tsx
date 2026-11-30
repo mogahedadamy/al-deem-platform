@@ -63,7 +63,7 @@ export function CourseCard({ course, priority = false }: { course: Course; prior
       </Link>
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <Link href={`/courses/${course.slug}`}>
+        <Link href={`/courses/${course.slug}`} className="max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
           <h3 className="text-lg font-black leading-8 text-secondary transition-colors group-hover:text-primary-dark">{course.title}</h3>
         </Link>
         <p className="mt-2 line-clamp-2 text-sm leading-7 text-muted-foreground">{course.summary}</p>
@@ -73,7 +73,7 @@ export function CourseCard({ course, priority = false }: { course: Course; prior
         </div>
         <div className="mt-auto flex items-end justify-between gap-4 border-t border-border pt-5">
           <div>
-            <span className="block text-[.68rem] font-bold text-muted-foreground">رسوم البرنامج</span>
+            <span className="block text-[.68rem] font-bold text-muted-foreground max-lg:text-xs">رسوم البرنامج</span>
             <span className="mt-1 block text-lg font-black text-secondary">{formatPrice(course.priceAmount, course.currency)}</span>
           </div>
           <Link href={`/courses/${course.slug}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-secondary text-white transition-colors hover:bg-primary" aria-label={`تفاصيل ${course.title}`}>

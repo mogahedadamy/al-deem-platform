@@ -40,7 +40,7 @@ export async function ErpShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <header className="erp-topbar">
         <div className="app-container flex h-full items-center justify-between gap-3">
-          <Link href="/" className="flex min-w-0 items-center gap-3" aria-label="النظام الإداري — الرئيسية">
+          <Link href="/" className="flex min-w-0 items-center gap-3 max-lg:min-h-11" aria-label="النظام الإداري — الرئيسية">
             <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-white p-1"><Image src="/brand/logo.webp" width={40} height={40} alt="" /></span>
             <span className="min-w-0"><strong className="block truncate text-sm text-secondary sm:text-base">نظام العميد الإداري</strong><small className="hidden text-muted sm:block">Alameed Operations</small></span>
           </Link>

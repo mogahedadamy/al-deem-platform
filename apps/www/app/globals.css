@@ -231,6 +231,15 @@ input[type="email"], input[type="url"], input[type="tel"] { direction: ltr; text
   .home-hero-inner { min-height: 0; padding-block: 1.6rem; }
   .home-hero-story p { margin-block: .6rem 1rem; }
 }
+@media (max-width: 63.99rem) {
+  .section-shell { padding-block: 2rem; }
+  .section-heading { margin-bottom: 1.4rem; }
+  .section-heading p { margin-top: .6rem; font-size: .95rem; line-height: 1.75; }
+  .page-hero { padding-block: 2.35rem; }
+  .page-hero p { margin-top: .7rem; font-size: .95rem; line-height: 1.75; }
+  .footer-main { gap: 1.75rem; padding-block: 2rem; }
+  .footer-main a:not(.brand-lockup), .footer-bottom a { min-width: 2.75rem; }
+}
 @media (max-width: 24rem) {
   .home-hero-actions .button { padding-inline: .85rem; }
 }

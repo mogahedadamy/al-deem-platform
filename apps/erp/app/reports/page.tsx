@@ -105,14 +105,14 @@ export default async function ReportsPage() {
       </header>
 
       <div className="app-page flex-1">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 max-sm:grid-cols-2 max-sm:gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {cards.map((c) => (
             <div
               key={c.label}
-              className="app-card p-5 sm:p-6"
+              className="app-card p-5 max-sm:p-3.5 sm:p-6"
             >
-              <p className="text-sm text-muted">{c.label}</p>
-              <p className="mt-2 text-3xl font-black text-secondary">
+              <p className="text-sm text-muted max-sm:text-xs">{c.label}</p>
+              <p className="mt-2 text-3xl font-black text-secondary max-sm:text-2xl">
                 {c.value}
               </p>
               {c.hint && <p className="mt-1 text-xs text-muted">{c.hint}</p>}
@@ -124,8 +124,23 @@ export default async function ReportsPage() {
         <div className="app-card mt-8 p-5 sm:p-6">
           <h2 className="font-black text-secondary">ملخص الدورات والمدربين</h2>
           <p className="mt-1 text-xs text-muted">عدد الطلاب المسجّلين (نشط/مكتمل) لكل دورة منشورة.</p>
-          <p className="app-table-hint mt-4" id="courses-table-hint">يمكن تمرير الجدول أفقياً عند ضيق الشاشة، وتبقى الدورة في العمود الأول.</p>
-          <div className="app-table-wrap" tabIndex={0} role="region" aria-label="ملخص الدورات والمدربين" aria-describedby="courses-table-hint">
+          {s.courseSummary.length === 0 ? (
+            <p className="mt-4 py-4 text-center text-sm text-muted lg:hidden">لا دورات منشورة بعد</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-border lg:hidden" aria-label="ملخص الدورات والمدربين">
+              {s.courseSummary.map((r) => (
+                <li key={r.course} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="font-bold text-secondary">{r.course}</p>
+                    <p className="mt-0.5 text-xs text-muted">{r.instructor}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-primary-light px-3 py-1 text-xs font-black text-secondary">{r.students} طالب</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="app-table-hint mt-4 hidden lg:block" id="courses-table-hint">يمكن تمرير الجدول أفقياً عند ضيق الشاشة، وتبقى الدورة في العمود الأول.</p>
+          <div className="app-table-wrap hidden lg:block" tabIndex={0} role="region" aria-label="ملخص الدورات والمدربين" aria-describedby="courses-table-hint">
             <table className="text-sm">
               <caption className="sr-only">عدد الطلاب النشطين والمكتملين لكل دورة منشورة</caption>
               <thead>

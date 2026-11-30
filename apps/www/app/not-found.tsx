@@ -4,7 +4,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <div className="flex min-h-[65vh] flex-1 flex-col bg-background">
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
         <p className="text-6xl font-black text-primary">٤٠٤</p>
         <h1 className="mt-6 text-2xl font-black text-secondary md:text-3xl">
           الصفحة غير موجودة
@@ -13,7 +13,7 @@ export default function NotFound() {
           الرابط الذي طلبته غير متاح أو تم نقله. يمكنك العودة للرئيسية أو
           تصفّح الدورات.
         </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-8 flex flex-col gap-3 max-sm:w-full max-sm:max-w-xs sm:flex-row">
           <Link
             href="/"
             className="button button-primary"
@@ -27,7 +27,7 @@ export default function NotFound() {
             تصفّح الدورات
           </Link>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

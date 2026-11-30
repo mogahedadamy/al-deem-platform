@@ -130,7 +130,7 @@ export default async function CoursePage({ params }: { params: Params }) {
           </section>
 
           {/* بطاقة التسجيل/الحالة */}
-          <aside>
+          <aside className="max-lg:order-first">
             <div className="app-card p-5 sm:p-6">
               <p className="text-2xl font-black text-secondary">
                 {course.priceAmount > 0

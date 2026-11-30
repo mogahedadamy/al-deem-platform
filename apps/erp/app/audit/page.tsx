@@ -31,8 +31,20 @@ export default async function AuditPage() {
           <div className="app-empty"><p className="font-black text-secondary">لا عمليات مسجلة بعد</p></div>
         ) : (
           <>
-            <p className="app-table-hint" id="audit-table-hint">يمكن تمرير الجدول أفقياً عند ضيق الشاشة، مع بقاء هوية المنفذ ظاهرة.</p>
-            <div className="app-table-wrap" tabIndex={0} role="region" aria-label="سجل العمليات الحساسة" aria-describedby="audit-table-hint">
+            <ul className="space-y-3 lg:hidden" aria-label="سجل العمليات الحساسة">
+              {data.items.map((item) => (
+                <li key={item.id} className="app-card p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-primary-light px-2.5 py-1 text-xs font-bold text-secondary">{actionLabel[item.action] ?? item.action}</span>
+                    <time dateTime={item.createdAt} className="text-xs text-muted">{new Date(item.createdAt).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}</time>
+                  </div>
+                  <p className="mt-2.5 text-sm font-bold text-secondary">{item.actorName || "النظام"}</p>
+                  <p className="mt-1 break-all text-xs text-muted">{item.resourceType}{item.resourceId ? ` · ${item.resourceId}` : ""}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="app-table-hint hidden lg:block" id="audit-table-hint">يمكن تمرير الجدول أفقياً عند ضيق الشاشة، مع بقاء هوية المنفذ ظاهرة.</p>
+            <div className="app-table-wrap hidden lg:block" tabIndex={0} role="region" aria-label="سجل العمليات الحساسة" aria-describedby="audit-table-hint">
               <table>
                 <caption className="sr-only">أحدث العمليات الحساسة مرتبة من الأحدث</caption>
                 <thead><tr><th scope="col">المنفذ</th><th scope="col">العملية</th><th scope="col">الوقت</th><th scope="col">المورد</th></tr></thead>
