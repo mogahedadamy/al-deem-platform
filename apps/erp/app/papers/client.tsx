@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeftIcon, SpinnerIcon } from "@/components/icons";
 import { OperationError } from "../operation-feedback";
 
 export function PaperAdvance({
@@ -28,9 +29,12 @@ export function PaperAdvance({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestId, status: nextStatus }),
       });
-      if (res.ok) router.refresh();
-      else {
-        const body = await res.json().catch(() => null) as { message?: string } | null;
+      if (res.ok) {
+        router.refresh();
+      } else {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
         setError(body?.message ?? "تعذر تحديث حالة الطلب.");
       }
     } catch {
@@ -41,15 +45,26 @@ export function PaperAdvance({
   }
 
   return (
-    <div>
+    <div className="shrink-0">
       <button
-        onClick={advance}
+        type="button"
+        onClick={() => void advance()}
         disabled={busy}
-      className="app-button app-button-primary min-h-11 w-full sm:w-auto"
+        aria-busy={busy}
+        className="app-button app-button-primary min-h-11 w-full disabled:opacity-60 sm:w-auto"
       >
-        {busy ? "…" : nextLabel}
+        {busy ? (
+          <SpinnerIcon className="h-4 w-4 animate-spin" />
+        ) : (
+          <ArrowLeftIcon className="h-4 w-4" />
+        )}
+        <span>{nextLabel}</span>
       </button>
-      <OperationError message={error} busy={busy} onRetry={() => void advance()} />
+      <OperationError
+        message={error}
+        busy={busy}
+        onRetry={() => void advance()}
+      />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 // إجراءات الاستفسار — تقدم الحالة + ملاحظة (client component).
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeftIcon, SpinnerIcon } from "@/components/icons";
 import { OperationError } from "../operation-feedback";
 
 type Option = { value: string; label: string };
@@ -15,95 +16,172 @@ export function LeadActions({
   options: Option[];
 }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [busyStatus, setBusyStatus] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [showNote, setShowNote] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retryStatus, setRetryStatus] = useState<string | null>(null);
+
+  const busy = busyStatus !== null;
+  const textareaId = `lead-note-${leadId}`;
+  const errorId = `${textareaId}-error`;
 
   async function advance(status: string, confirmed = false) {
     if (!confirmed && (status === "lost" || status === "converted")) {
       setPendingStatus(status);
       setShowNote(true);
+      setFieldError(null);
+      setError(null);
+      window.requestAnimationFrame(() => textareaRef.current?.focus());
       return;
     }
-    setBusy(true);
+
+    const trimmedNote = note.trim();
+    if (confirmed && !trimmedNote) {
+      setFieldError("أدخل سبب الإغلاق أو ملاحظة التحويل أولًا.");
+      textareaRef.current?.focus();
+      return;
+    }
+
+    setBusyStatus(status);
+    setFieldError(null);
     setError(null);
     setRetryStatus(status);
     try {
-      const res = await fetch(`/api/leads/advance`, {
+      const res = await fetch("/api/leads/advance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ leadId, status, notes: note }),
+        body: JSON.stringify({ leadId, status, notes: trimmedNote }),
       });
       if (!res.ok) {
-        const d = await res.json().catch(() => ({})) as { message?: string };
+        const d = (await res.json().catch(() => ({}))) as { message?: string };
         setError(d.message ?? "تعذر تحديث الاستفسار.");
         return;
       }
       setShowNote(false);
+      setPendingStatus(null);
       setNote("");
       router.refresh();
     } catch {
       setError("تعذر الاتصال بالخدمة. تحقق من الشبكة ثم أعد المحاولة.");
     } finally {
-      setBusy(false);
+      setBusyStatus(null);
     }
   }
 
   if (options.length === 0) return null;
 
   return (
-    <div className="shrink-0 sm:w-56">
+    <div className="w-full shrink-0 space-y-2 lg:w-64">
       {showNote ? (
-        <div className="space-y-2">
-          <label htmlFor={`lead-note-${leadId}`} className="block text-sm font-bold text-secondary">ملاحظة الإغلاق أو التحويل</label>
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (pendingStatus) void advance(pendingStatus, true);
+          }}
+          className="space-y-2.5"
+        >
+          <label
+            htmlFor={textareaId}
+            className="block text-sm font-bold text-secondary"
+          >
+            ملاحظة الإغلاق أو التحويل
+          </label>
           <textarea
-            id={`lead-note-${leadId}`}
+            ref={textareaRef}
+            id={textareaId}
             value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="سبب الإغلاق / ملاحظة التحويل…"
+            onChange={(e) => {
+              setNote(e.target.value);
+              if (fieldError && e.target.value.trim()) setFieldError(null);
+            }}
+            onKeyDown={(event) => {
+              if (
+                (event.ctrlKey || event.metaKey) &&
+                event.key === "Enter" &&
+                pendingStatus
+              ) {
+                event.preventDefault();
+                void advance(pendingStatus, true);
+              }
+            }}
+            placeholder="سبب الإغلاق أو ملاحظة التحويل…"
             rows={3}
-            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            aria-invalid={Boolean(fieldError)}
+            aria-describedby={fieldError ? errorId : undefined}
+            className="app-input min-h-24 text-base"
           />
+          <div aria-live="polite">
+            {fieldError && (
+              <p id={errorId} className="text-xs font-bold text-danger">
+                {fieldError}
+              </p>
+            )}
+          </div>
           <div className="flex gap-2">
             <button
-              onClick={() => pendingStatus && void advance(pendingStatus, true)}
-              disabled={busy || !note}
-              className="app-button app-button-primary min-h-11 flex-1 text-xs disabled:opacity-60"
+              type="submit"
+              disabled={busy}
+              aria-busy={busy}
+              className="app-button app-button-primary min-h-11 flex-1 disabled:opacity-60"
             >
-              {busy ? "…" : "تأكيد"}
+              {busy && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+              <span>تأكيد</span>
             </button>
             <button
-              onClick={() => setShowNote(false)}
-              className="app-button app-button-outline min-h-11 text-xs"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setShowNote(false);
+                setPendingStatus(null);
+                setFieldError(null);
+                setError(null);
+              }}
+              className="app-button app-button-outline min-h-11"
             >
               إلغاء
             </button>
           </div>
-        </div>
+        </form>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {options.map((o) => (
-            <button
-              key={o.value}
-              onClick={() => void advance(o.value)}
-              disabled={busy}
-              className={`min-h-11 rounded-xl px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${
-                o.value === "lost"
-                  ? "border border-border text-muted hover:bg-surface"
-                  : o.value === "converted"
-                    ? "bg-emerald-600 text-white hover:opacity-90"
-                    : "bg-secondary text-secondary-foreground hover:opacity-90"
-              }`}
-            >
-              {busy ? "…" : `→ ${o.label}`}
-            </button>
-          ))}
+          {options.map((o) => {
+            const isUpdating = busyStatus === o.value;
+            const variant =
+              o.value === "lost"
+                ? "app-button-outline text-muted"
+                : o.value === "converted"
+                  ? "app-button-success"
+                  : "app-button-primary";
+            return (
+              <button
+                key={o.value}
+                type="button"
+                onClick={() => void advance(o.value)}
+                disabled={busy}
+                aria-busy={isUpdating}
+                className={`app-button min-h-11 text-xs disabled:opacity-60 ${variant}`}
+              >
+                {isUpdating ? (
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ArrowLeftIcon className="h-3.5 w-3.5" />
+                )}
+                <span>{o.label}</span>
+              </button>
+            );
+          })}
         </div>
       )}
-      <OperationError message={error} busy={busy} onRetry={() => retryStatus && void advance(retryStatus, true)} />
+      <OperationError
+        message={error}
+        busy={busy}
+        onRetry={() => retryStatus && void advance(retryStatus, true)}
+      />
     </div>
   );
 }
